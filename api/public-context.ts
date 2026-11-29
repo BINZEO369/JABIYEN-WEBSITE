@@ -1,10 +1,22 @@
 // @ts-nocheck
 import { createClient } from "@supabase/supabase-js";
 
-const SUPABASE_URL = process.env.JABIYEN_SUPABASE_URL;
-const SUPABASE_KEY = process.env.JABIYEN_SUPABASE_ANON_KEY;
-if (!SUPABASE_URL || !SUPABASE_KEY) throw new Error("JABIYEN database environment is not configured");
-export const supabase = createClient(SUPABASE_URL, SUPABASE_KEY);
+let client;
+function getSupabase() {
+  if (!client) {
+    const url = process.env.JABIYEN_SUPABASE_URL;
+    const key = process.env.JABIYEN_SUPABASE_ANON_KEY || process.env.JABIYEN_SUPABASE_SERVICE_ROLE_KEY;
+    if (!url || !key) throw new Error("JABIYEN database environment is not configured");
+    client = createClient(url, key, { auth: { autoRefreshToken: false, persistSession: false } });
+  }
+  return client;
+}
+export const supabase = new Proxy({}, {
+  get(_target, property) {
+    const value = getSupabase()[property];
+    return typeof value === "function" ? value.bind(getSupabase()) : value;
+  },
+});
 
 export function createSlug(text) {
   if (!text) return "";
