@@ -16,6 +16,60 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
   const path = (req.query.path as string[]).join('/');
   try {
     const db = getJabiyenDb();
+    if (req.method === 'GET' && path === 'health') {
+      const started = Date.now();
+      const [products, orders, categories] = await Promise.all([
+        db.from('products').select('id', { count: 'exact', head: true }),
+        db.from('orders').select('id', { count: 'exact', head: true }),
+        db.from('categories').select('id', { count: 'exact', head: true }),
+      ]); 
+      const failed = [products, orders, categories].find((result: any) => result.error);
+      if (failed?.error) throw failed.error;
+      return json(res, 200, {
+        success: true,
+        status: 'healthy',
+        service: 'JABIYEN API',
+        database: 'connected',
+        latency_ms: Date.now() - started,
+        counts: { products: products.count ?? 0, orders: orders.count ?? 0, categories: categories.count ?? 0 },
+        timestamp: new Date().toISOString(),
+      });
+    }
+    if (req.method === 'GET' && path === 'endpoints') {
+      return json(res, 200, {
+        success: true,
+        service: 'JABIYEN API',
+        version: '1.0.0',
+        endpoints: [
+          { method: 'GET', path: '/api/health', description: 'Database and API health check' },
+          { method: 'GET', path: '/api/endpoints', description: 'List all available API endpoints' },
+          { method: 'GET', path: '/api/products', description: 'List active products' },
+          { method: 'GET', path: '/api/product/[slug]', description: 'Product details by slug' },
+          { method: 'GET', path: '/api/categories', description: 'List active categories' },
+          { method: 'GET', path: '/api/categories/[slug]/products', description: 'Products in a category' },
+          { method: 'GET', path: '/api/subcategories/[slug]', description: 'Subcategory details' },
+          { method: 'GET', path: '/api/subcategories/[slug]/products', description: 'Products in a subcategory' },
+          { method: 'GET', path: '/api/menu', description: 'Nested navigation menu' },
+          { method: 'GET', path: '/api/hero', description: 'Homepage hero slides' },
+          { method: 'GET', path: '/api/hero-videos', description: 'Homepage hero videos' },
+          { method: 'GET', path: '/api/hero-secondary', description: 'Secondary homepage hero items' },
+          { method: 'GET', path: '/api/home-showcase/complete', description: 'Homepage showcase data' },
+          { method: 'GET', path: '/api/product-colors?slug=[slug]', description: 'Product colors' },
+          { method: 'GET', path: '/api/product-variants?slug=[slug]', description: 'Product variants' },
+          { method: 'GET', path: '/api/product-videos?slug=[slug]', description: 'Product videos' },
+          { method: 'GET', path: '/api/product-banners?slug=[slug]', description: 'Product banners' },
+          { method: 'GET', path: '/api/footer/complete', description: 'Complete footer payload' },
+          { method: 'GET', path: '/api/footer/currencies', description: 'Active currency rates' },
+          { method: 'GET', path: '/api/about-us/all', description: 'About Us entries' },
+          { method: 'GET', path: '/api/stories', description: 'Active brand stories' },
+          { method: 'GET', path: '/api/faqs', description: 'Active FAQs' },
+          { method: 'GET', path: '/api/blog/all', description: 'Active blog posts' },
+          { method: 'GET', path: '/api/shipping/quote', description: 'Shipping quote' },
+          { method: 'POST', path: '/api/orders', description: 'Create a cash-on-delivery order' },
+          { method: 'GET', path: '/api/orders/[orderNumber]', description: 'Track an order using access token' },
+        ],
+      });
+    }
     if (req.method === 'GET' && path === 'products') {
       const { data, error } = await db.from('products').select('*,categories:category_id(name),subcategories:subcategory_id(name)').order('created_at', { ascending: false });
       if (error) throw error; return json(res, 200, formatProducts(data || []));
