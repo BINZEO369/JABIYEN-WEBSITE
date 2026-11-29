@@ -4,6 +4,7 @@ import { ToastProvider } from '../components/layout/Toast';
 import Footer from '../components/layout/Footer';
 import Fonts from '../components/layout/Fonts';
 import { CurrencyProvider } from '../components/currency/CurrencyProvider';
+import '../styles/globals.css';
 
 const Header = dynamic(() => import('../components/layout/Header'), {
   ssr: false,
