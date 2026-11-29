@@ -102,6 +102,9 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     if (req.method === 'GET' && path === 'announcement') {
       const now = new Date().toISOString(); const { data, error } = await db.from('announcement_bar').select('*').eq('is_active', true).lte('start_date', now).gte('end_date', now).order('created_at', { ascending: false }).limit(1); if (error) throw error; return json(res, 200, data?.[0] || null);
     }
+    if (req.method === 'GET' && path.match(/^about-us\/[^/]+$/)) {
+      const id = path.split('/')[1]; const { data, error } = await db.from('about_us').select('*').eq('id', id).eq('is_active', true).maybeSingle(); if (error) throw error; return data ? json(res, 200, data) : json(res, 404, { error: 'About Us entry not found' });
+    }
     if (req.method === 'GET' && path === 'about-us/all') {
       const { data, error } = await active(db, 'about_us').order('sort_order', { ascending: true }); if (error) throw error; return json(res, 200, data || []);
     }
