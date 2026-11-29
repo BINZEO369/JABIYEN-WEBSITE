@@ -1,12 +1,12 @@
 import { Router } from 'express';
-import { randomUUID, createHash, createHmac } from 'node:crypto';
+import { randomUUID, randomBytes, createHash, createHmac } from 'node:crypto';
 import { db } from './db';
 import { config } from './config';
 
 const router = Router();
 const hashToken = (value: string) => createHash('sha256').update(value).digest('hex');
 const requestFingerprint = (req: any) =>
-  createHmac('sha256', config.supabaseKey || 'jabiyen')
+  createHmac('sha256', config.supabaseServiceKey || config.supabaseAnonKey || 'jabiyen')
     .update(req.headers['x-forwarded-for'] || req.socket?.remoteAddress || 'unknown')
     .digest('hex');
 
