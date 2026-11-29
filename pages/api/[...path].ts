@@ -55,6 +55,41 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       let query = db.from(table).select('*').eq('product_id', product.id).order('sort_order', { ascending: true }); if (path === 'product-videos' || path === 'product-banners') query = query.eq('is_active', true);
       const { data, error } = await query; if (error) throw error; return json(res, 200, data || []);
     }
+    if (req.method === 'GET' && path.match(/^categories\/[^/]+$/)) {
+      const slug = path.split('/')[1]; const { data, error } = await db.from('categories').select('*').eq('is_active', true); if (error) throw error;
+      const row = (data || []).find((c: any) => (c.slug || slugify(c.name)).replace(/^category\//, '') === slug); return row ? json(res, 200, { ...row, slug: row.slug?.replace(/^category\//, '') || slugify(row.name) }) : json(res, 404, { error: 'Category not found' });
+    }
+    if (req.method === 'GET' && path.match(/^subcategories\/[^/]+\/products$/)) {
+      const slug = path.split('/')[1]; const { data: subs } = await db.from('subcategories').select('*').eq('is_active', true); const sub = (subs || []).find((x: any) => (x.slug || slugify(x.name)).replace(/^category\/[^/]+\//, '') === slug); if (!sub) return json(res, 404, { error: 'Subcategory not found' });
+      const { data, error } = await db.from('products').select('*,categories:category_id(name),subcategories:subcategory_id(name)').eq('subcategory_id', sub.id).order('created_at', { ascending: false }); if (error) throw error; return json(res, 200, formatProducts(data || []));
+    }
+    if (req.method === 'GET' && path.match(/^subcategories\/[^/]+$/)) {
+      const slug = path.split('/')[1]; const { data, error } = await db.from('subcategories').select('*,categories(name,id,slug)').eq('is_active', true); if (error) throw error;
+      const row = (data || []).find((x: any) => (x.slug || slugify(x.name)).replace(/^category\/[^/]+\//, '') === slug); return row ? json(res, 200, { ...row, slug: row.slug?.replace(/^category\/[^/]+\//, '') || slugify(row.name), category_slug: slugify(row.categories?.name) }) : json(res, 404, { error: 'Subcategory not found' });
+    }
+    if (req.method === 'GET' && path === 'menu') {
+      const { data, error } = await db.from('menu_items').select('*,categories:category_id(id,name),subcategories:subcategory_id(id,name)').eq('is_active', true).order('sort_order', { ascending: true }); if (error) throw error;
+      const build = (rows: any[], parent: any = null): any[] => rows.filter((x: any) => x.parent_id === parent).map((x: any) => ({ ...x, slug: slugify(x.title), category_slug: x.categories ? slugify(x.categories.name) : null, subcategory_slug: x.subcategories ? slugify(x.subcategories.name) : null, children: build(rows, x.id) })); return json(res, 200, build(data || []));
+    }
+    if (req.method === 'GET' && path.match(/^menu-items\/[^/]+$/)) {
+      const slug = path.split('/')[1]; const { data, error } = await db.from('menu_items').select('*,categories:category_id(id,name),subcategories:subcategory_id(id,name)').eq('is_active', true); if (error) throw error; const row = (data || []).find((x: any) => slugify(x.title) === slug); return row ? json(res, 200, { ...row, slug: slugify(row.title) }) : json(res, 404, { error: 'Menu item not found' });
+    }
+    if (req.method === 'GET' && ['announcements','stories','faqs','shipping-policy/all','return-policy/all','blog/all','privacy-policy/all','terms/all','refund-policy/all','cookie-policy/all','store-locator/all'].includes(path)) {
+      const table = ({ announcements:'announcement_bar', stories:'story', faqs:'faq', 'shipping-policy/all':'shipping_policy', 'return-policy/all':'return_policy', 'blog/all':'blog', 'privacy-policy/all':'privacy_policy', terms:'terms', 'refund-policy/all':'refund_policy', 'cookie-policy/all':'cookie_policy', 'store-locator/all':'store_locator' } as any)[path];
+      let query = db.from(table).select('*').eq('is_active', true); if (path.startsWith('announcements')) { const now = new Date().toISOString(); query = query.lte('start_date', now).gte('end_date', now).order('created_at', { ascending: false }); } else query = query.order('sort_order', { ascending: true }); const { data, error } = await query; if (error) throw error; return json(res, 200, data || []);
+    }
+    if (req.method === 'GET' && path.match(/^(stories|faqs|shipping-policy|return-policy|blog|privacy-policy|terms|refund-policy|cookie-policy|store-locator)\/[^/]+$/)) {
+      const [kind, id] = path.split('/'); const table = ({ stories:'story', faqs:'faq', 'shipping-policy':'shipping_policy', 'return-policy':'return_policy', blog:'blog', 'privacy-policy':'privacy_policy', terms:'terms', 'refund-policy':'refund_policy', 'cookie-policy':'cookie_policy', 'store-locator':'store_locator' } as any)[kind]; const { data, error } = await db.from(table).select('*').eq('id', id).eq('is_active', true).maybeSingle(); if (error) throw error; return data ? json(res, 200, data) : json(res, 404, { error: `${kind} entry not found` });
+    }
+    if (req.method === 'GET' && ['footer-content','footer/social-links','footer/menus','footer/quick-links','footer/payment-methods','footer/shipping-partners','footer/certifications','footer/app-links','footer/countries','footer/default-country','footer/trust-badges','footer/settings'].includes(path)) {
+      const map: any = { 'footer-content':'footer_content', 'footer/social-links':'footer_social_links', 'footer/menus':'footer_menus', 'footer/quick-links':'footer_quick_links', 'footer/payment-methods':'footer_payment_methods', 'footer/shipping-partners':'footer_shipping_partners', 'footer/certifications':'footer_certifications', 'footer/app-links':'footer_app_links', 'footer/countries':'footer_country_selector', 'footer/default-country':'footer_country_selector', 'footer/trust-badges':'footer_trust_badges', 'footer/settings':'footer_settings' }; let query = active(db, map[path]); if (path === 'footer/default-country') query = query.eq('is_default', true).maybeSingle(); else query = query.order('sort_order', { ascending: true }); const { data, error } = await query; if (error) throw error; return json(res, 200, data || []);
+    }
+    if (req.method === 'GET' && path === 'product-reviews') {
+      const slug = String(req.query.slug || ''); const product = await findProduct(db, slug); if (!product) return json(res, 200, []); const { data, error } = await db.from('product_reviews').select('*').eq('product_id', product.id).order('created_at', { ascending: false }); if (error) throw error; return json(res, 200, data || []);
+    }
+    if (req.method === 'POST' && path === 'submit-review') {
+      const body = req.body || {}; if (!body.product_id || !body.rating || !body.review_text) return json(res, 400, { error: 'Missing required fields' }); const { data, error } = await db.from('product_reviews').insert([{ product_id: body.product_id, user_name: body.user_name || 'Guest User', rating: Number(body.rating), review_text: body.review_text }]).select(); if (error) throw error; return json(res, 200, { success: true, data });
+    }
     if (req.method === 'GET' && path === 'color-sizes') {
       const ids = String(req.query.ids || '').split(',').map(Number).filter(Boolean); const { data, error } = await db.from('color_sizes').select('*').in('color_id', ids).order('sort_order', { ascending: true }); if (error) throw error; return json(res, 200, data || []);
     }
