@@ -6,17 +6,20 @@ Standalone backend for `api.jabiyen.com`.
 
 ```bash
 cd api
+cp .env.example .env
 npm install
 npm run dev
 ```
 
 ## Environment variables
 
-- `JABIYEN_SUPABASE_URL`
-- `JABIYEN_SUPABASE_SERVICE_ROLE_KEY` (recommended for server-side order operations)
-- `JABIYEN_SUPABASE_ANON_KEY` (fallback)
-- `JABIYEN_ALLOWED_ORIGINS` (comma-separated CORS origins)
-- `PORT`
+| Variable | Required | Description |
+|---|---|---|
+| `JABIYEN_SUPABASE_URL` | Yes | Supabase project URL |
+| `JABIYEN_SUPABASE_SERVICE_ROLE_KEY` | Recommended | Service role key for server-side order operations; never expose in browser |
+| `JABIYEN_SUPABASE_ANON_KEY` | Fallback | Anon/publishable key used if service role key is not set |
+| `JABIYEN_ALLOWED_ORIGINS` | No | Comma-separated CORS origins; defaults to jabiyen.com and localhost |
+| `PORT` | No | Local development port; Vercel manages this automatically |
 
 ## Sections
 

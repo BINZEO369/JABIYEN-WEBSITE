@@ -1,8 +1,22 @@
-import { createClient } from '@supabase/supabase-js';
-import { config } from './config';
+import { createClient, type SupabaseClient } from '@supabase/supabase-js';
+import { getSupabaseConfig } from './config';
 
-export const db = createClient(config.supabaseUrl, config.supabaseKey, {
-  auth: { autoRefreshToken: false, persistSession: false },
+let client: SupabaseClient | null = null;
+
+export function getDb() {
+  if (!client) {
+    const { url, key } = getSupabaseConfig();
+    client = createClient(url, key, {
+      auth: { autoRefreshToken: false, persistSession: false },
+    });
+  }
+  return client;
+}
+
+export const db = new Proxy({} as SupabaseClient, {
+  get(_target, prop) {
+    return (getDb() as any)[prop];
+  },
 });
 
 export const slugify = (value: unknown) =>
