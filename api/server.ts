@@ -12,7 +12,10 @@ const app = express();
 
 app.use(
   cors({
-    origin: config.allowedOrigins,
+    origin(origin, callback) {
+      if (!origin || config.allowedOrigins.includes(origin)) return callback(null, true);
+      return callback(null, false);
+    },
     credentials: false,
   })
 );

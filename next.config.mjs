@@ -1,5 +1,6 @@
 /** @type {import('next').NextConfig} */
-const jabiyenApiOrigin = process.env.JABIYEN_API_ORIGIN?.replace(/\/$/, '');
+const configuredApiOrigin = process.env.JABIYEN_API_ORIGIN || (process.env.NODE_ENV === 'production' ? 'https://api-jabiyen.vercel.app' : '');
+const jabiyenApiOrigin = configuredApiOrigin.replace(/\/$/, '');
 
 const nextConfig = {
   reactStrictMode: true,
