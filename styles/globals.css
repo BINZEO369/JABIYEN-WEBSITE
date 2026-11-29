@@ -254,3 +254,80 @@ img[loading="lazy"].loaded {
 @media (min-width: 1400px) {
   :root { --card-width: 300px; --card-gap: 20px; }
 }
+
+
+/* Checkout and payment */
+.checkout-page { min-height: 100vh; background: #f7f7f5; color: #111; padding: 28px 20px 80px; }
+.checkout-shell { width: min(1180px, 100%); margin: 0 auto; }
+.checkout-header { display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid #dededb; padding: 0 0 22px; }
+.checkout-brand { display: inline-flex; align-items: center; gap: 10px; color: #111; font-size: 14px; font-weight: 800; letter-spacing: .16em; text-decoration: none; }
+.checkout-brand img { width: 34px; height: 34px; object-fit: cover; border-radius: 50%; }
+.checkout-steps { display: inline-flex; align-items: center; gap: 12px; color: #999; font-size: 10px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; }
+.checkout-steps a { color: #777; text-decoration: none; }
+.checkout-steps i { width: 30px; height: 1px; background: #ccc; }
+.checkout-steps .is-current { color: #111; }
+.checkout-heading { padding: 56px 0 34px; max-width: 620px; }
+.checkout-heading .eyebrow { margin: 0 0 12px; color: #777; font-size: 10px; font-weight: 800; letter-spacing: .2em; text-transform: uppercase; }
+.checkout-heading h1 { margin: 0 0 12px; font-size: clamp(34px, 5vw, 56px); font-weight: 500; letter-spacing: -.06em; line-height: .98; }
+.checkout-heading > p:last-child { margin: 0; color: #777; font-size: 14px; line-height: 1.6; }
+.checkout-grid, .payment-grid { display: grid; grid-template-columns: minmax(0, 1.45fr) minmax(300px, .75fr); align-items: start; gap: 26px; }
+.checkout-main, .payment-main { display: grid; gap: 18px; }
+.checkout-card, .checkout-summary, .checkout-empty { border: 1px solid #dededb; background: #fff; }
+.checkout-card { padding: clamp(22px, 4vw, 34px); }
+.card-heading { display: flex; align-items: flex-start; gap: 14px; margin-bottom: 26px; }
+.card-number { display: grid; place-items: center; width: 28px; height: 28px; flex: 0 0 28px; background: #111; color: #fff; font-size: 10px; font-weight: 800; }
+.card-heading h2 { margin: 2px 0 6px; font-size: 17px; font-weight: 700; letter-spacing: -.02em; }
+.card-heading p { margin: 0; color: #888; font-size: 12px; line-height: 1.4; }
+.guest-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px 14px; }
+.guest-grid label { display: grid; gap: 8px; color: #555; font-size: 10px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; }
+.guest-grid label b { color: #111; margin-left: 3px; }
+.guest-grid .field-wide { grid-column: 1 / -1; }
+.guest-grid input, .guest-grid textarea, .guest-grid select { width: 100%; border: 1px solid #d8d8d4; border-radius: 0; background: #fff; color: #111; font: inherit; font-size: 13px; font-weight: 400; letter-spacing: 0; outline: 0; padding: 13px 12px; text-transform: none; transition: border-color .2s, box-shadow .2s; }
+.guest-grid textarea { min-height: 76px; resize: vertical; }
+.guest-grid input:focus, .guest-grid textarea:focus { border-color: #111; box-shadow: 0 0 0 1px #111; }
+.delivery-options { display: grid; gap: 10px; }
+.delivery-option { display: flex; align-items: center; gap: 12px; border: 1px solid #dededb; padding: 15px; cursor: pointer; transition: border-color .2s, background .2s; }
+.delivery-option.selected { border-color: #111; background: #fafafa; }
+.delivery-option input { accent-color: #111; }
+.delivery-option span { display: grid; flex: 1; gap: 4px; }
+.delivery-option strong { font-size: 13px; }
+.delivery-option small { color: #888; font-size: 11px; }
+.delivery-option em { color: #111; font-size: 12px; font-style: normal; font-weight: 700; }
+.delivery-estimate { margin: 14px 0 0; color: #777; font-size: 11px; }
+.checkout-summary { position: sticky; top: 20px; padding: 24px; }
+.summary-top, .summary-total > div { display: flex; align-items: center; justify-content: space-between; }
+.summary-top { padding-bottom: 19px; border-bottom: 1px solid #e5e5e2; color: #111; font-size: 13px; font-weight: 700; }
+.summary-top strong { color: #999; font-size: 10px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
+.summary-items { display: grid; gap: 14px; padding: 18px 0; border-bottom: 1px solid #e5e5e2; }
+.summary-item { display: grid; grid-template-columns: 48px 1fr auto; align-items: center; gap: 11px; }
+.summary-item .item-img { width: 48px; height: 58px; object-fit: cover; background: #f1f1ef; }
+.summary-item > div { display: grid; gap: 5px; min-width: 0; }
+.summary-item strong { overflow: hidden; color: #222; font-size: 11px; font-weight: 700; text-overflow: ellipsis; white-space: nowrap; }
+.summary-item span { color: #999; font-size: 10px; }
+.summary-item > b { color: #222; font-size: 11px; white-space: nowrap; }
+.summary-total { display: grid; gap: 13px; padding: 18px 0 4px; color: #777; font-size: 12px; }
+.summary-total b { color: #222; font-weight: 600; }
+.summary-total .total-line { margin-top: 4px; padding-top: 17px; border-top: 1px solid #111; color: #111; font-size: 14px; }
+.summary-total .total-line strong { font-size: 20px; letter-spacing: -.04em; }
+.secure-note { margin: 22px -24px -24px; padding: 14px 24px; border-top: 1px solid #e5e5e2; color: #999; font-size: 10px; letter-spacing: .05em; text-align: center; }
+.checkout-button { display: inline-flex; align-items: center; justify-content: center; gap: 20px; min-height: 52px; border: 0; border-radius: 0; background: #111; color: #fff; cursor: pointer; font: inherit; font-size: 11px; font-weight: 800; letter-spacing: .12em; padding: 0 24px; text-decoration: none; text-transform: uppercase; transition: background .2s, transform .2s; }
+.checkout-button:hover { background: #333; transform: translateY(-1px); }
+.checkout-button:disabled { cursor: wait; opacity: .55; transform: none; }
+.checkout-submit { width: 100%; justify-content: space-between; }
+.checkout-error { margin: 0; border: 1px solid #e1b4b4; background: #fff7f7; color: #9b2727; font-size: 12px; line-height: 1.5; padding: 13px 15px; }
+.checkout-empty { max-width: 620px; margin: 0 auto; padding: 70px 24px; text-align: center; }
+.empty-mark { margin-bottom: 14px; color: #aaa; font-size: 34px; }
+.checkout-empty h2 { margin: 0 0 8px; font-size: 22px; letter-spacing: -.04em; }
+.checkout-empty p { margin: 0 0 24px; color: #888; font-size: 13px; }
+.cod-method { display: flex; align-items: center; gap: 15px; border: 1px solid #111; background: #fafafa; padding: 18px; }
+.cod-icon { display: grid; place-items: center; width: 38px; height: 38px; background: #111; color: #fff; font-size: 18px; }
+.cod-method > div { flex: 1; }
+.cod-method strong { display: block; font-size: 14px; }
+.cod-method p { margin: 5px 0 0; color: #888; font-size: 11px; }
+.selected-check { display: grid; place-items: center; width: 21px; height: 21px; border-radius: 50%; background: #111; color: #fff; font-size: 11px; }
+.address-review { display: grid; gap: 6px; border-left: 2px solid #111; padding: 2px 0 2px 15px; color: #777; font-size: 12px; line-height: 1.4; }
+.address-review strong { color: #222; font-size: 13px; }
+.edit-link { margin-left: auto; color: #111; font-size: 10px; font-weight: 800; letter-spacing: .1em; text-decoration: underline; text-transform: uppercase; }
+.payment-terms { margin: -4px 0 0; color: #999; font-size: 10px; line-height: 1.5; text-align: center; }
+@media (max-width: 820px) { .checkout-grid, .payment-grid { grid-template-columns: 1fr; } .checkout-summary { position: static; grid-row: 1; } .checkout-main, .payment-main { grid-row: 2; } }
+@media (max-width: 560px) { .checkout-page { padding: 18px 14px 52px; } .checkout-header { align-items: flex-start; gap: 16px; } .checkout-steps { flex-direction: column; align-items: flex-end; gap: 5px; } .checkout-steps i { display: none; } .checkout-heading { padding: 42px 0 26px; } .checkout-heading h1 { font-size: 38px; } .guest-grid { grid-template-columns: 1fr; } .guest-grid .field-wide { grid-column: auto; } .checkout-card { padding: 22px 17px; } .checkout-summary { padding: 19px; } .secure-note { margin-left: -19px; margin-right: -19px; padding-left: 19px; padding-right: 19px; } }
