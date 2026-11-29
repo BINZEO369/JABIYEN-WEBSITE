@@ -28,6 +28,12 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       const product = await findProduct(db, path.slice(8));
       return product ? json(res, 200, formatProduct(product)) : json(res, 404, { error: 'Product not found' });
     }
+    if (req.method === 'GET' && path === 'home-showcase/header') {
+      const { data, error } = await db.from('home_showcase_header').select('*').eq('is_active', true).maybeSingle(); if (error) throw error; return json(res, 200, data || null);
+    }
+    if (req.method === 'GET' && path === 'home-showcase/items') {
+      let query = db.from('home_showcase_items').select('*,categories:category_id(id,name,slug,image_url)').eq('is_active', true).order('sort_order', { ascending: true }); if (req.query.gender === 'Men' || req.query.gender === 'Women') query = query.eq('gender', req.query.gender); const { data, error } = await query; if (error) throw error; return json(res, 200, (data || []).map((x: any) => ({ ...x, categories: x.categories ? { ...x.categories, slug: x.categories.slug || slugify(x.categories.name) } : null })));
+    }
     if (req.method === 'GET' && path === 'home-showcase/complete') {
       const [{ data: header }, { data: items, error }] = await Promise.all([
         db.from('home_showcase_header').select('*').eq('is_active', true).maybeSingle(),
@@ -75,7 +81,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       const slug = path.split('/')[1]; const { data, error } = await db.from('menu_items').select('*,categories:category_id(id,name),subcategories:subcategory_id(id,name)').eq('is_active', true); if (error) throw error; const row = (data || []).find((x: any) => slugify(x.title) === slug); return row ? json(res, 200, { ...row, slug: slugify(row.title) }) : json(res, 404, { error: 'Menu item not found' });
     }
     if (req.method === 'GET' && ['announcements','stories','faqs','shipping-policy/all','return-policy/all','blog/all','privacy-policy/all','terms/all','refund-policy/all','cookie-policy/all','store-locator/all'].includes(path)) {
-      const table = ({ announcements:'announcement_bar', stories:'story', faqs:'faq', 'shipping-policy/all':'shipping_policy', 'return-policy/all':'return_policy', 'blog/all':'blog', 'privacy-policy/all':'privacy_policy', terms:'terms', 'refund-policy/all':'refund_policy', 'cookie-policy/all':'cookie_policy', 'store-locator/all':'store_locator' } as any)[path];
+      const table = ({ announcements:'announcement_bar', stories:'story', faqs:'faq', 'shipping-policy/all':'shipping_policy', 'return-policy/all':'return_policy', 'blog/all':'blog', 'privacy-policy/all':'privacy_policy', 'terms/all':'terms', 'refund-policy/all':'refund_policy', 'cookie-policy/all':'cookie_policy', 'store-locator/all':'store_locator' } as any)[path];
       let query = db.from(table).select('*').eq('is_active', true); if (path.startsWith('announcements')) { const now = new Date().toISOString(); query = query.lte('start_date', now).gte('end_date', now).order('created_at', { ascending: false }); } else query = query.order('sort_order', { ascending: true }); const { data, error } = await query; if (error) throw error; return json(res, 200, data || []);
     }
     if (req.method === 'GET' && path.match(/^(stories|faqs|shipping-policy|return-policy|blog|privacy-policy|terms|refund-policy|cookie-policy|store-locator)\/[^/]+$/)) {
@@ -98,6 +104,9 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     }
     if (req.method === 'GET' && path === 'about-us/all') {
       const { data, error } = await active(db, 'about_us').order('sort_order', { ascending: true }); if (error) throw error; return json(res, 200, data || []);
+    }
+    if (req.method === 'GET' && path.startsWith('footer-content/')) {
+      const section = path.slice('footer-content/'.length); const { data, error } = await active(db, 'footer_content').eq('section_name', section).maybeSingle(); if (error) throw error; return json(res, 200, data || null);
     }
     if (req.method === 'GET' && path === 'footer/complete') {
       const names = ['footer_content','footer_social_links','footer_menus','footer_quick_links','footer_payment_methods','footer_shipping_partners','footer_certifications','footer_app_links','footer_country_selector','footer_trust_badges'];
