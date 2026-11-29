@@ -1,6 +1,6 @@
 import type { NextApiRequest, NextApiResponse } from 'next';
 import { randomUUID } from 'node:crypto';
-import { formatProduct, formatProducts, getJabiyenDb, hashToken, orderToken, requestFingerprint, slugify } from '../lib/jabiyen-api';
+import { formatProduct, formatProducts, getJabiyenDb, hashToken, orderToken, requestFingerprint, slugify } from './jabiyen-api';
 
 const active = (query: any, table: string) => query.from(table).select('*').eq('is_active', true);
 const json = (res: NextApiResponse, status: number, body: unknown) => res.status(status).json(body);
