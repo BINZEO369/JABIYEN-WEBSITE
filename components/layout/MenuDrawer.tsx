@@ -269,20 +269,6 @@ export default function MenuDrawer({ isOpen, onClose }) {
           })}
         </div>
 
-        {/* Footer */}
-        <div style={{ padding: 24, borderTop: '1px solid rgba(0,0,0,0.05)', background: 'rgba(255,255,255,0.2)', flexShrink: 0 }}>
-          <Link href="/account" onClick={onClose} style={{
-            display: 'block', width: '100%', padding: '14px 0',
-            background: '#000', color: '#fff',
-            borderRadius: 12, textAlign: 'center',
-            fontFamily: "'Manrope', sans-serif", fontWeight: 700,
-            textTransform: 'uppercase', letterSpacing: '0.1em',
-            fontSize: 9, textDecoration: 'none',
-            transition: 'background 0.3s ease'
-          }}>
-            Connect BINZEO Account
-          </Link>
-        </div>
       </div>
     </>
   );
