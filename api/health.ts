@@ -6,20 +6,14 @@ const router = Router();
 router.get('/api/health', async (_req, res) => {
   const started = Date.now();
   try {
-    const [products, orders, categories] = await Promise.all([
-      db.from('products').select('id', { count: 'exact', head: true }),
-      db.from('orders').select('id', { count: 'exact', head: true }),
-      db.from('categories').select('id', { count: 'exact', head: true }),
-    ]);
-    const failed = [products, orders, categories].find((result) => result.error);
-    if (failed?.error) throw failed.error;
+    const { error } = await db.from('products').select('id').limit(1);
+    if (error) throw error;
     return res.status(200).json({
       success: true,
       status: 'healthy',
       service: 'JABIYEN API',
       database: 'connected',
       latency_ms: Date.now() - started,
-      counts: { products: products.count ?? 0, orders: orders.count ?? 0, categories: categories.count ?? 0 },
       timestamp: new Date().toISOString(),
     });
   } catch (error: any) {
