@@ -18,6 +18,18 @@ app.use(
 );
 app.use(express.json({ limit: '1mb' }));
 
+const apiInfo = (_req: express.Request, res: express.Response) => res.status(200).json({
+  success: true,
+  service: 'JABIYEN API',
+  status: 'online',
+  message: 'Standalone JABIYEN API is running.',
+  health: '/api/health',
+  endpoints: '/api/endpoints',
+  database: config.supabaseUrl ? 'configured' : 'not_configured',
+});
+app.get('/', apiInfo);
+app.get('/api', apiInfo);
+
 app.use(publicCatalog);
 app.use(contentRouter);
 app.use(footerHome);
