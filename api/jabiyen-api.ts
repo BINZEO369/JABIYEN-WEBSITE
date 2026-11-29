@@ -2,6 +2,7 @@ import { createHash, createHmac, randomBytes } from 'node:crypto';
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 
 let client: SupabaseClient | null = null;
+let authClient: SupabaseClient | null = null;
 export function getJabiyenDb() {
   if (!client) {
     const url = process.env.JABIYEN_SUPABASE_URL;
@@ -10,6 +11,31 @@ export function getJabiyenDb() {
     client = createClient(url, key, { auth: { autoRefreshToken: false, persistSession: false } });
   }
   return client;
+}
+
+export function getJabiyenAuthClient() {
+  if (!authClient) {
+    const url = process.env.JABIYEN_SUPABASE_URL;
+    const key = process.env.JABIYEN_SUPABASE_ANON_KEY;
+    if (!url || !key) throw new Error('JABIYEN Auth environment is not configured');
+    authClient = createClient(url, key, { auth: { autoRefreshToken: false, persistSession: false, detectSessionInUrl: false } });
+  }
+  return authClient;
+}
+
+export async function getJabiyenAdmin(userId: string) {
+  return getJabiyenDb().from('admins').select('id,user_id,email,full_name,role,is_active').eq('user_id', userId).maybeSingle();
+}
+
+export async function authenticateJabiyenAdmin(req: any) {
+  const token = String(req.headers?.authorization || '').replace(/^Bearer\s+/i, '').trim();
+  if (!token) return { ok: false as const, status: 401, error: 'JABIYEN admin session required' };
+  const { data: { user }, error } = await getJabiyenAuthClient().auth.getUser(token);
+  if (error || !user) return { ok: false as const, status: 401, error: 'Invalid JABIYEN admin session' };
+  const { data: admin, error: adminError } = await getJabiyenAdmin(user.id);
+  if (adminError) return { ok: false as const, status: 503, error: 'Could not verify JABIYEN admin access' };
+  if (!admin || admin.is_active !== true) return { ok: false as const, status: 403, error: 'Active JABIYEN admin access required' };
+  return { ok: true as const, user, admin };
 }
 
 export const slugify = (value: unknown) => String(value || '').toLowerCase().replace(/[^\w\s-]/g, '').replace(/\s+/g, '-').replace(/-+/g, '-').replace(/^-+|-+$/g, '');

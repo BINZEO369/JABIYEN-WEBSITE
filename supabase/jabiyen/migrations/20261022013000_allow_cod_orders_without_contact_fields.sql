@@ -1,6 +1,6 @@
 begin;
 
--- A signed-in Central Auth account plus a saved address is sufficient to place a COD order.
+-- A signed-in JABIYEN account plus a saved address is sufficient to place a COD order.
 -- Keep the order tables protected by RLS and keep writes behind the service-role-only RPC.
 alter table public.checkout_sessions
   alter column customer_name drop not null,

@@ -1,6 +1,6 @@
 import type { NextApiRequest, NextApiResponse } from 'next';
 import { randomUUID } from 'node:crypto';
-import { formatProduct, formatProducts, getJabiyenDb, hashToken, orderToken, requestFingerprint, slugify } from './jabiyen-api';
+import { authenticateJabiyenAdmin, formatProduct, formatProducts, getJabiyenAuthClient, getJabiyenDb, getJabiyenAdmin, hashToken, orderToken, requestFingerprint, slugify } from './jabiyen-api';
 
 const active = (query: any, table: string) => query.from(table).select('*').eq('is_active', true);
 const json = (res: NextApiResponse, status: number, body: unknown) => res.status(status).json(body);
@@ -13,8 +13,41 @@ async function findProduct(db: any, slug: string) {
 
 export default async function handler(req: NextApiRequest, res: NextApiResponse) {
   res.setHeader('Cache-Control', req.method === 'GET' ? 'public, max-age=30, stale-while-revalidate=120' : 'no-store');
+  const origin = String(req.headers.origin || '');
+  const allowedOrigins = String(process.env.JABIYEN_ALLOWED_ORIGINS || '').split(',').map((value) => value.trim()).filter(Boolean);
+  if (origin && allowedOrigins.includes(origin)) {
+    res.setHeader('Access-Control-Allow-Origin', origin);
+    res.setHeader('Vary', 'Origin');
+    res.setHeader('Access-Control-Allow-Headers', 'Authorization, Content-Type, X-Order-Access-Token');
+    res.setHeader('Access-Control-Allow-Methods', 'GET, POST, PATCH, PUT, DELETE, OPTIONS');
+  }
+  if (req.method === 'OPTIONS') return res.status(204).end();
   const path = (req.query.path as string[]).join('/');
   try {
+    if (req.method === 'POST' && path === 'admin/login') {
+      const email = String(req.body?.email || '').trim().toLowerCase();
+      const password = typeof req.body?.password === 'string' ? req.body.password : '';
+      if (!email || !password) return json(res, 422, { success: false, error: 'Admin email and password are required' });
+      const { data, error } = await getJabiyenAuthClient().auth.signInWithPassword({ email, password });
+      if (error || !data.user || !data.session) return json(res, 401, { success: false, error: 'Invalid admin email or password' });
+      const { data: admin, error: adminError } = await getJabiyenAdmin(data.user.id);
+      if (adminError) return json(res, 503, { success: false, error: 'Could not verify JABIYEN admin access' });
+      if (!admin || admin.is_active !== true) return json(res, 403, { success: false, error: 'Active JABIYEN admin access required' });
+      return json(res, 200, { success: true, data: { session: data.session, user: data.user, admin } });
+    }
+    if (req.method === 'GET' && (path === 'admin/session' || path === 'admin/me')) {
+      const auth = await authenticateJabiyenAdmin(req);
+      if (!auth.ok) return json(res, auth.status, { success: false, error: auth.error });
+      return json(res, 200, { success: true, data: { user: { id: auth.user.id, email: auth.user.email }, admin: auth.admin } });
+    }
+    if (req.method === 'GET' && path === 'auth/session') {
+      const auth = await authenticateJabiyenAdmin(req);
+      if (!auth.ok) return json(res, auth.status, { success: false, error: auth.error });
+      return json(res, 200, { success: true, data: { user: { id: auth.user.id, email: auth.user.email }, admin: auth.admin } });
+    }
+    if (req.method === 'POST' && path === 'auth/logout') {
+      return json(res, 200, { success: true, message: 'JABIYEN admin session cleared.' });
+    }
     const db = getJabiyenDb();
     if (req.method === 'GET' && path === 'health') {
       const started = Date.now();
