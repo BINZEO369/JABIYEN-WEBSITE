@@ -5,6 +5,6 @@ This folder contains the JABIYEN admin frontend. Authentication and admin API ca
 - `POST /api/admin/login` authenticates against the JABIYEN Supabase project's Auth service and verifies the active row in `admins`.
 - `GET /api/admin/session` and `GET /api/admin/me` validate the Bearer token and active admin record on the JABIYEN API.
 - `POST /api/auth/logout` clears the browser session; Supabase access tokens expire server-side.
-- When this folder is hosted separately, configure the host/reverse proxy so `/api/*` points to the standalone JABIYEN API origin.
+- When deployed to Vercel with this folder as the project root, the included `vercel.json` proxies `/api/*` to the standalone JABIYEN API and maps clean page URLs (for example, `/signin` to `/signin.html`). Other hosts need equivalent rewrites and an API reverse proxy.
 
 The deployable static copy is `public/admin/`; source changes in this folder must be mirrored there before release.
