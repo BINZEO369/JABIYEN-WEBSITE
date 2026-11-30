@@ -5,6 +5,7 @@ import Link from 'next/link';
 import AnnouncementBar from './AnnouncementBar';
 import MenuDrawer from './MenuDrawer';
 import CartDrawer, { useCartState } from './CartDrawer';
+import { useAuth } from '../auth/AuthProvider';
 
 export default function Header() {
   const [menuOpen, setMenuOpen] = useState(false);
@@ -12,6 +13,7 @@ export default function Header() {
   const [isScrolled, setIsScrolled] = useState(false);
   const [iconColor, setIconColor] = useState('#1d1d1f');
   const { cart, wishlist } = useCartState();
+  const { user } = useAuth();
   const navRef = useRef(null);
 
   const totalCartItems = cart.reduce((sum, item) => sum + (item.quantity || 1), 0);
@@ -164,6 +166,11 @@ export default function Header() {
               flexShrink: 0,
               marginLeft: 12
             }}>
+              {/* Account Icon */}
+              <Link href={user ? "/account" : "/sign-in"} aria-label={user ? "Account" : "Sign in"} style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', padding: 4, textDecoration: 'none' }} className="header-icon-btn">
+                <span style={{ color: iconColor, fontSize: 22, lineHeight: 1 }} aria-hidden="true">◯</span>
+              </Link>
+
               {/* Wishlist Icon */}
               <Link 
                 href="/wishlist" 

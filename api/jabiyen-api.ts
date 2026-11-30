@@ -24,7 +24,10 @@ export function getJabiyenAuthClient() {
 }
 
 export async function getJabiyenAdmin(userId: string) {
-  return getJabiyenDb().from('admins').select('id,user_id,email,full_name,role,is_active').eq('user_id', userId).maybeSingle();
+  const result = await getJabiyenDb().from('admins').select('id,user_id,email,full_name,role_id,is_active,last_login_at,admin_roles(role_name,permissions)').eq('user_id', userId).maybeSingle();
+  if (result.error || !result.data) return result;
+  const role = Array.isArray((result.data as any).admin_roles) ? (result.data as any).admin_roles[0] : (result.data as any).admin_roles;
+  return { ...result, data: { ...(result.data as any), role: role?.role_name || null, permissions: role?.permissions || {}, admin_roles: undefined } };
 }
 
 export async function authenticateJabiyenAdmin(req: any) {

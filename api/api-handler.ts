@@ -1,5 +1,6 @@
 import type { NextApiRequest, NextApiResponse } from 'next';
 import { randomUUID } from 'node:crypto';
+import { handleAccountRequest } from './account';
 import { authenticateJabiyenAdmin, formatProduct, formatProducts, getJabiyenAuthClient, getJabiyenDb, getJabiyenAdmin, hashToken, orderToken, requestFingerprint, slugify } from './jabiyen-api';
 
 const active = (query: any, table: string) => query.from(table).select('*').eq('is_active', true);
@@ -33,6 +34,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       const { data: admin, error: adminError } = await getJabiyenAdmin(data.user.id);
       if (adminError) return json(res, 503, { success: false, error: 'Could not verify JABIYEN admin access' });
       if (!admin || admin.is_active !== true) return json(res, 403, { success: false, error: 'Active JABIYEN admin access required' });
+      await getJabiyenDb().from('admin_activity_logs').insert({ admin_id: admin.id, action: 'admin_login', entity_type: 'admin', entity_id: admin.id, details: { email } });
       return json(res, 200, { success: true, data: { session: data.session, user: data.user, admin } });
     }
     if (req.method === 'GET' && (path === 'admin/session' || path === 'admin/me')) {
@@ -40,14 +42,8 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       if (!auth.ok) return json(res, auth.status, { success: false, error: auth.error });
       return json(res, 200, { success: true, data: { user: { id: auth.user.id, email: auth.user.email }, admin: auth.admin } });
     }
-    if (req.method === 'GET' && path === 'auth/session') {
-      const auth = await authenticateJabiyenAdmin(req);
-      if (!auth.ok) return json(res, auth.status, { success: false, error: auth.error });
-      return json(res, 200, { success: true, data: { user: { id: auth.user.id, email: auth.user.email }, admin: auth.admin } });
-    }
-    if (req.method === 'POST' && path === 'auth/logout') {
-      return json(res, 200, { success: true, message: 'JABIYEN admin session cleared.' });
-    }
+    const accountHandled = await handleAccountRequest(req, res, path);
+    if (accountHandled) return;
     const db = getJabiyenDb();
     if (req.method === 'GET' && path === 'health') {
       const started = Date.now();
@@ -100,6 +96,14 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
           { method: 'GET', path: '/api/shipping/quote', description: 'Shipping quote' },
           { method: 'POST', path: '/api/orders', description: 'Create a cash-on-delivery order' },
           { method: 'GET', path: '/api/orders/[orderNumber]', description: 'Track an order using access token' },
+          { method: 'POST', path: '/api/auth/sign-up', description: 'Create a JABIYEN customer account' },
+          { method: 'POST', path: '/api/auth/sign-in', description: 'Sign in a JABIYEN customer' },
+          { method: 'GET', path: '/api/auth/session', description: 'Verify a customer session' },
+          { method: 'GET/PATCH', path: '/api/account', description: 'Read or update the authenticated customer account' },
+          { method: 'GET/POST/PATCH/DELETE', path: '/api/account/addresses', description: 'Manage customer delivery addresses' },
+          { method: 'GET/PATCH', path: '/api/account/profile', description: 'Manage customer profile details' },
+          { method: 'GET/PATCH', path: '/api/account/settings', description: 'Manage language, currency and timezone' },
+          { method: 'GET/POST/PATCH/DELETE', path: '/api/account/*', description: 'Manage authenticated customer preferences, sizes, brands, wishlist, sessions, notifications, social accounts, verifications and login history' },
         ],
       });
     }

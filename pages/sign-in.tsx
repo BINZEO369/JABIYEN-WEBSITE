@@ -1,0 +1,22 @@
+import Head from 'next/head';
+import Link from 'next/link';
+import { FormEvent, useEffect, useState } from 'react';
+import { useRouter } from 'next/router';
+import { accountRequest, TOKEN_KEY, useAuth } from '../components/auth/AuthProvider';
+
+export default function SignInPage() {
+  const router = useRouter();
+  const { user, refresh } = useAuth();
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+  useEffect(() => { if (user) router.replace('/account'); }, [user, router]);
+  const submit = async (event: FormEvent) => {
+    event.preventDefault(); setBusy(true); setError('');
+    try { const result = await accountRequest<{ data: { session: { access_token: string } } }>('auth/sign-in', { method: 'POST', body: JSON.stringify({ email, password }) }); localStorage.setItem(TOKEN_KEY, result.data.session.access_token); await refresh(); router.replace('/account'); }
+    catch (err: any) { setError(err.message || 'Could not sign in.'); }
+    finally { setBusy(false); }
+  };
+  return <><Head><title>Sign In | JABIYEN</title></Head><main className="account-auth-page"><section className="account-auth-card"><p className="account-eyebrow">JABIYEN ACCOUNT</p><h1>Welcome back.</h1><p className="account-muted">Sign in to manage your profile, wishlist and orders.</p><form onSubmit={submit} className="account-form"><label>Email address<input type="email" value={email} onChange={(e) => setEmail(e.target.value)} required autoComplete="email" /></label><label>Password<input type="password" value={password} onChange={(e) => setPassword(e.target.value)} required autoComplete="current-password" /></label>{error && <p className="account-error">{error}</p>}<button className="account-primary-button" disabled={busy}>{busy ? 'Signing in…' : 'Sign in'}</button></form><p className="account-switch">New to JABIYEN? <Link href="/sign-up">Create an account</Link></p></section></main></>;
+}
