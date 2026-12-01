@@ -65,12 +65,13 @@ export async function handleAccountRequest(req: RequestLike, res: ResponseLike, 
   if (req.method === 'POST' && path === 'auth/sign-up') {
     const email = id(req.body?.email).toLowerCase();
     const password = typeof req.body?.password === 'string' ? req.body.password : '';
+    const name = id(req.body?.name) || id(req.body?.first_name);
     if (!email || password.length < 8) return send(res, 422, { success: false, error: 'A valid email and password of at least 8 characters are required.' });
     const db = getJabiyenDb();
     const { data: existing, error: existingError } = await db.from('users').select('id').eq('email', email).maybeSingle();
     if (existingError) throw existingError;
     if (existing) return send(res, 409, { success: false, error: 'An account with this email already exists.' });
-    const user = { id: randomUUID(), first_name: id(req.body?.first_name) || null, last_name: id(req.body?.last_name) || null, email, password_hash: hashPassword(password), phone_number: id(req.body?.phone_number) || null, country_code: id(req.body?.country_code) || null, account_status: 'active', email_verified_at: new Date().toISOString() };
+    const user = { id: randomUUID(), first_name: name || null, last_name: id(req.body?.last_name) || null, email, password_hash: hashPassword(password), phone_number: null, country_code: null, account_status: 'active', email_verified_at: new Date().toISOString() };
     const { data, error } = await db.from('users').insert(user).select('*').single();
     if (error) throw error;
     const rawToken = randomBytes(32).toString('hex');
