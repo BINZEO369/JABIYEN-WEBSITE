@@ -42,6 +42,11 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       if (!auth.ok) return json(res, auth.status, { success: false, error: auth.error });
       return json(res, 200, { success: true, data: { user: { id: auth.user.id, email: auth.user.email }, admin: auth.admin } });
     }
+    if (req.method === 'GET' && path === 'countries') {
+      const { data, error } = await getJabiyenDb().from('countries').select('country_code,country_name,calling_code,currency_code,currency_symbol,language_code,timezone,is_rtl,is_default,sort_order').eq('is_active', true).order('sort_order', { ascending: true }).limit(250);
+      if (error) throw error;
+      return json(res, 200, { success: true, data: data || [] });
+    }
     const accountHandled = await handleAccountRequest(req, res, path);
     if (accountHandled) return;
     const db = getJabiyenDb();
@@ -99,6 +104,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
           { method: 'POST', path: '/api/auth/sign-up', description: 'Create a JABIYEN customer account' },
           { method: 'POST', path: '/api/auth/sign-in', description: 'Sign in a JABIYEN customer' },
           { method: 'GET', path: '/api/auth/session', description: 'Verify a customer session' },
+          { method: 'GET', path: '/api/countries', description: 'List active countries, calling codes and regional defaults' },
           { method: 'GET/PATCH', path: '/api/account', description: 'Read or update the authenticated customer account' },
           { method: 'GET/POST/PATCH/DELETE', path: '/api/account/addresses', description: 'Manage customer delivery addresses' },
           { method: 'GET/PATCH', path: '/api/account/profile', description: 'Manage customer profile details' },

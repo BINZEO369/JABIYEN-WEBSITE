@@ -80,6 +80,17 @@ app.get(['/api/admin/session', '/api/admin/me'], async (req, res) => {
   }
 });
 
+app.get('/api/countries', async (_req, res) => {
+  try {
+    const { data, error } = await getJabiyenDb().from('countries').select('country_code,country_name,calling_code,currency_code,currency_symbol,language_code,timezone,is_rtl,is_default,sort_order').eq('is_active', true).order('sort_order', { ascending: true }).limit(250);
+    if (error) throw error;
+    return res.status(200).json({ success: true, data: data || [] });
+  } catch (error: any) {
+    console.error('[JABIYEN_COUNTRIES]', error?.message || 'unknown');
+    return res.status(503).json({ success: false, error: 'Country list is temporarily unavailable.' });
+  }
+});
+
 app.use(publicCatalog);
 app.use(contentRouter);
 app.use(footerHome);

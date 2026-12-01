@@ -66,12 +66,17 @@ export async function handleAccountRequest(req: RequestLike, res: ResponseLike, 
     const email = id(req.body?.email).toLowerCase();
     const password = typeof req.body?.password === 'string' ? req.body.password : '';
     const name = id(req.body?.name) || id(req.body?.first_name);
+    const countryCode = id(req.body?.country_code).toUpperCase();
     if (!email || password.length < 8) return send(res, 422, { success: false, error: 'A valid email and password of at least 8 characters are required.' });
+    if (!countryCode) return send(res, 422, { success: false, error: 'Please select your country.' });
     const db = getJabiyenDb();
+    const { data: country, error: countryError } = await db.from('countries').select('country_code,language_code,currency_code,timezone').eq('country_code', countryCode).eq('is_active', true).maybeSingle();
+    if (countryError) throw countryError;
+    if (!country) return send(res, 422, { success: false, error: 'Selected country is not available.' });
     const { data: existing, error: existingError } = await db.from('users').select('id').eq('email', email).maybeSingle();
     if (existingError) throw existingError;
     if (existing) return send(res, 409, { success: false, error: 'An account with this email already exists.' });
-    const user = { id: randomUUID(), first_name: name || null, last_name: id(req.body?.last_name) || null, email, password_hash: hashPassword(password), phone_number: null, country_code: null, account_status: 'active', email_verified_at: new Date().toISOString() };
+    const user = { id: randomUUID(), first_name: id(req.body?.first_name) || name || null, last_name: id(req.body?.last_name) || null, email, password_hash: hashPassword(password), phone_number: null, country_code: countryCode, account_status: 'active', email_verified_at: new Date().toISOString() };
     const { data, error } = await db.from('users').insert(user).select('*').single();
     if (error) throw error;
     const rawToken = randomBytes(32).toString('hex');
@@ -80,7 +85,7 @@ export async function handleAccountRequest(req: RequestLike, res: ResponseLike, 
       db.from('user_profiles').insert({ user_id: user.id }),
       db.from('user_preferences').insert({ user_id: user.id }),
       db.from('user_notification_preferences').insert({ user_id: user.id }),
-      db.from('user_account_settings').insert({ user_id: user.id }),
+      db.from('user_account_settings').insert({ user_id: user.id, country_code: country.country_code, preferred_language: country.language_code, preferred_currency: country.currency_code, timezone: country.timezone }),
       db.from('user_wishlist').insert({ user_id: user.id, wishlist_name: 'My Wishlist' }),
       db.from('user_sessions').insert({ user_id: user.id, session_token_hash: hashToken(rawToken), device_name: id(req.body?.device_name) || null, ip_address: req.headers?.['x-forwarded-for'] || null, browser_information: id(req.headers?.['user-agent']) || null, session_expires_at: expiresAt, last_activity_at: new Date().toISOString() }),
     ]);

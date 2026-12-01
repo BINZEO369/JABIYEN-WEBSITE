@@ -14,9 +14,9 @@ function countryFlag(countryCode: string) {
 
 export function CurrencyProvider({ children }: { children: ReactNode }) {
   const [countries, setCountries] = useState<CurrencyRow[]>([]);
-  const [selectedCountryCode, setSelectedCountryCode] = useState('US');
+  const [selectedCountryCode, setSelectedCountryCode] = useState('BD');
   const [showCountryPrompt, setShowCountryPrompt] = useState(false);
-  const [pendingCountryCode, setPendingCountryCode] = useState('US');
+  const [pendingCountryCode, setPendingCountryCode] = useState('BD');
   useEffect(() => {
     try {
       const saved = window.localStorage.getItem(STORAGE_KEY);
@@ -24,8 +24,8 @@ export function CurrencyProvider({ children }: { children: ReactNode }) {
         setSelectedCountryCode(saved);
         setPendingCountryCode(saved);
       } else {
-        setSelectedCountryCode('US');
-        setPendingCountryCode('US');
+        setSelectedCountryCode('BD');
+        setPendingCountryCode('BD');
         setShowCountryPrompt(true);
       }
     } catch {
