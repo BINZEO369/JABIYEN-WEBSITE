@@ -171,7 +171,7 @@ router.get('/api/footer/app-links', async (req, res) => {
 router.get('/api/footer/countries', async (req, res) => {
     try {
         const { data, error } = await supabase
-            .from('footer_country_selector')
+            .from('countries')
             .select('*')
             .eq('is_active', true)
             .order('sort_order', { ascending: true });
@@ -187,7 +187,7 @@ router.get('/api/footer/countries', async (req, res) => {
 router.get('/api/footer/default-country', async (req, res) => {
     try {
         const { data, error } = await supabase
-            .from('footer_country_selector')
+            .from('countries')
             .select('*')
             .eq('is_active', true)
             .eq('is_default', true)
@@ -256,7 +256,7 @@ router.get('/api/footer/complete', async (req, res) => {
             supabase.from('footer_shipping_partners').select('*').eq('is_active', true).order('sort_order', { ascending: true }),
             supabase.from('footer_certifications').select('*').eq('is_active', true).order('sort_order', { ascending: true }),
             supabase.from('footer_app_links').select('*').eq('is_active', true).order('sort_order', { ascending: true }),
-            supabase.from('footer_country_selector').select('*').eq('is_active', true).order('sort_order', { ascending: true }),
+            supabase.from('countries').select('*').eq('is_active', true).order('sort_order', { ascending: true }),
             supabase.from('footer_trust_badges').select('*').eq('is_active', true).order('sort_order', { ascending: true }),
             supabase.from('footer_settings').select('*').eq('is_active', true).single()
         ]);
