@@ -13,7 +13,6 @@ export default function Footer() {
   const [openMenus, setOpenMenus] = useState<{ [key: string]: boolean }>({});
   const [loading, setLoading] = useState(true);
   const [countryOpen, setCountryOpen] = useState(false);
-  const [countrySearch, setCountrySearch] = useState('');
   const countryRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -130,15 +129,6 @@ export default function Footer() {
   // Country dropdown data
   const sortedCountries = [...(availableCountries || [])].sort((a, b) => (a.sort_order || 0) - (b.sort_order || 0));
   const selectedCountry = sortedCountries.find((c) => c.country_code === selectedCountryCode);
-  const filteredCountries = sortedCountries.filter((c) => {
-    if (!countrySearch) return true;
-    const q = countrySearch.toLowerCase();
-    return (
-      c.country_name?.toLowerCase().includes(q) ||
-      c.currency_code?.toLowerCase().includes(q) ||
-      c.country_code?.toLowerCase().includes(q)
-    );
-  });
 
   const hasTrustSection =
     paymentMethods.length > 0 || shippingPartners.length > 0 ||
@@ -364,21 +354,13 @@ export default function Footer() {
 
                   {countryOpen && (
                     <div className="country-dropdown" role="listbox">
-                      <input
-                        type="text"
-                        className="country-search"
-                        placeholder="Search country or currency…"
-                        value={countrySearch}
-                        onChange={(e) => setCountrySearch(e.target.value)}
-                        autoFocus
-                      />
                       <div className="country-list">
-                        {filteredCountries.length === 0 ? (
+                        {sortedCountries.length === 0 ? (
                           <div style={{ padding: '16px', textAlign: 'center', fontSize: '0.72rem', opacity: 0.5 }}>
                             No results
                           </div>
                         ) : (
-                          filteredCountries.map((c) => {
+                          sortedCountries.map((c) => {
                             const isSel = c.country_code === selectedCountryCode;
                             return (
                               <button
@@ -390,7 +372,6 @@ export default function Footer() {
                                 onClick={() => {
                                   selectCountry(c.country_code);
                                   setCountryOpen(false);
-                                  setCountrySearch('');
                                 }}
                               >
                                 <span style={{ fontSize: '1rem', lineHeight: 1 }}>{flagEmoji(c.country_code)}</span>
