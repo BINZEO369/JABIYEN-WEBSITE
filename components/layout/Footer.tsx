@@ -8,7 +8,7 @@ type FooterData = { content?: FooterContent[]; socialLinks?: FooterSocial[]; men
 import { useCurrency } from '../currency/CurrencyProvider';
 
 export default function Footer() {
-  const { countries: availableCountries, selectedCountryCode, selectCountry, setAvailableCurrencies } = useCurrency();
+  const { countries: availableCountries, selectedCountryCode, selectCountry } = useCurrency();
   const [footerData, setFooterData] = useState<FooterData | null>(null);
   const [openMenus, setOpenMenus] = useState<{ [key: string]: boolean }>({});
   const [loading, setLoading] = useState(true);
@@ -19,14 +19,9 @@ export default function Footer() {
   useEffect(() => {
     async function fetchFooter() {
       try {
-        const [res, currenciesRes] = await Promise.all([
-          fetch('/api/footer/complete'),
-          fetch('/api/footer/currencies').catch(() => null),
-        ]);
+        const res = await fetch('/api/footer/complete');
         if (!res.ok) throw new Error();
         const data = await res.json();
-        const currencyRows = currenciesRes?.ok ? await currenciesRes.json() : [];
-        setAvailableCurrencies(data.countries || [], currencyRows);
         setFooterData(data);
       } catch (e) {
         console.error('Footer fetch error:', e);
@@ -34,7 +29,7 @@ export default function Footer() {
       setLoading(false);
     }
     fetchFooter();
-  }, [setAvailableCurrencies]);
+  }, []);
 
   // Click outside + Escape to close country dropdown
   useEffect(() => {

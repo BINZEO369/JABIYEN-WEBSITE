@@ -42,6 +42,25 @@ export function CurrencyProvider({ children }: { children: ReactNode }) {
     setCountries(mapped);
     setSelectedCountryCode((current) => mapped.some((row) => row.country_code === current) ? current : mapped.find((row) => row.currency_code === 'USD')?.country_code || mapped.find((row) => row.is_default)?.country_code || 'US');
   }, []);
+  useEffect(() => {
+    let cancelled = false;
+    async function loadMarketData() {
+      try {
+        const [countriesResponse, ratesResponse] = await Promise.all([
+          fetch('/api/countries'),
+          fetch('/api/footer/currencies'),
+        ]);
+        if (!countriesResponse.ok || !ratesResponse.ok) throw new Error('Market data request failed');
+        const countriesPayload = await countriesResponse.json();
+        const ratesPayload = await ratesResponse.json();
+        if (!cancelled) setAvailableCurrencies(countriesPayload.data || countriesPayload || [], ratesPayload.data || ratesPayload || []);
+      } catch (error) {
+        console.error('Currency market data error:', error);
+      }
+    }
+    loadMarketData();
+    return () => { cancelled = true; };
+  }, [setAvailableCurrencies]);
   const selectCountry = useCallback((countryCode: string) => {
     const normalized = String(countryCode || '').trim().toUpperCase();
     if (!countries.some((row) => row.country_code === normalized) && normalized !== 'US') return;
