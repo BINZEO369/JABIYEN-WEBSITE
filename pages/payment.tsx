@@ -4,8 +4,9 @@ import Link from 'next/link';
 import { useRouter } from 'next/router';
 import { useCartState } from '../components/layout/CartDrawer';
 import { useCurrency } from '../components/currency/CurrencyProvider';
+import { accountRequest, useAuth } from '../components/auth/AuthProvider';
 
-const DRAFT = 'jabiyen_checkout_draft_v1';
+const DRAFT = 'jabiyen_checkout_draft_v2';
 const ACCESS = 'jabiyen_order_access_v1';
 const SNAPSHOT = 'jabiyen_last_order_snapshot';
 
@@ -13,61 +14,68 @@ export default function PaymentPage() {
   const router = useRouter();
   const { clearCart } = useCartState();
   const { formatMoney } = useCurrency();
+  const { user, token, loading: authLoading } = useAuth();
   const [draft, setDraft] = useState<any>(null);
-  const [error, setError] = useState('');
+  const [address, setAddress] = useState<any>(null);
   const [loading, setLoading] = useState(false);
+  const [pageLoading, setPageLoading] = useState(true);
+  const [error, setError] = useState('');
 
   useEffect(() => {
-    try {
-      const saved = JSON.parse(sessionStorage.getItem(DRAFT) || 'null');
-      if (saved?.items?.length) setDraft(saved);
-    } catch { /* Session storage may be unavailable in private browsing. */ }
+    if (!authLoading && !user) router.replace('/sign-in?next=/payment');
+  }, [authLoading, user, router]);
+
+  useEffect(() => {
+    try { setDraft(JSON.parse(sessionStorage.getItem(DRAFT) || 'null')); } catch { setDraft(null); }
   }, []);
 
-  const subtotal = useMemo(() => draft?.display_items?.reduce((sum: number, item: any) => sum + Number(item.price || 0) * Number(item.quantity || 1), 0) || 0, [draft]);
-  const fee = draft?.shipping_quote?.delivery_fee == null ? null : Number(draft.shipping_quote.delivery_fee);
-  const total = fee == null ? null : subtotal + fee;
+  useEffect(() => {
+    if (!token || !draft?.address_id) { if (draft && !draft.address_id) setPageLoading(false); return; }
+    accountRequest<{ data: { addresses: any[] } }>('account', {}, token)
+      .then((result) => {
+        const saved = (result.data.addresses || []).find((item: any) => String(item.id) === String(draft.address_id));
+        if (!saved) throw new Error('This saved address is no longer available. Please choose another address.');
+        setAddress(saved);
+      })
+      .catch((err: any) => setError(err.message || 'Your account details could not be loaded.'))
+      .finally(() => setPageLoading(false));
+  }, [token, draft]);
+
+  const estimateSubtotal = useMemo(() => draft?.display_items?.reduce((sum: number, item: any) => sum + Number(item.price || 0) * Number(item.quantity || 1), 0) || 0, [draft]);
 
   const place = async (event: any) => {
     event.preventDefault();
-    if (!draft) return;
-    setLoading(true);
-    setError('');
+    if (!draft || !address || !token) return;
+    setLoading(true); setError('');
     try {
-      const bytes = new Uint8Array(32);
-      crypto.getRandomValues(bytes);
-      const access_token = Array.from(bytes, (byte) => byte.toString(16).padStart(2, '0')).join('');
       const idempotency_key = crypto.randomUUID();
-      const response = await fetch('/api/orders', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...draft, idempotency_key, access_token, payment_method: 'cod', quoted_delivery_fee: fee }) });
-      const result = await response.json();
-      if (!response.ok || !result.success) throw new Error(result.error || 'Order could not be placed.');
-      sessionStorage.setItem(ACCESS, JSON.stringify({ order_number: result.order.order_number, access_token: result.access_token || access_token, created_at: Date.now() }));
-      sessionStorage.setItem(SNAPSHOT, JSON.stringify({ ...draft, order_number: result.order.order_number, subtotal, delivery_fee: fee, total }));
+      const result = await accountRequest<any>('orders', { method: 'POST', body: JSON.stringify({ address_id: draft.address_id, delivery_type: draft.delivery_type, items: draft.items, idempotency_key }) }, token);
+      const order = result.order;
+      sessionStorage.setItem(ACCESS, JSON.stringify({ order_number: order.order_number, access_token: result.access_token, created_at: Date.now() }));
+      sessionStorage.setItem(SNAPSHOT, JSON.stringify({ order, display_items: draft.display_items, address }));
       sessionStorage.removeItem(DRAFT);
       clearCart();
-      await router.push(`/order-confirmation?order=${encodeURIComponent(result.order.order_number)}`);
+      await router.push(`/order-confirmation?order=${encodeURIComponent(order.order_number)}`);
     } catch (submitError: any) {
-      setError(submitError.message || 'Order could not be placed.');
+      setError(submitError.message || 'Order could not be placed. Your cart was not changed.');
     } finally { setLoading(false); }
   };
 
-  return (
-    <>
-      <Head><title>Confirm order | JABIYEN</title><meta name="robots" content="noindex" /></Head>
-      <main className="checkout-page">
-        <div className="checkout-shell">
-          <header className="checkout-header"><Link href="/" className="checkout-brand"><img src="/logo.png" alt="JABIYEN" /><span>JABIYEN</span></Link><div className="checkout-steps"><Link href="/checkout">01 Details</Link><i /><span className="is-current">02 Confirm</span></div></header>
-          <div className="checkout-heading"><p className="eyebrow">Final step</p><h1>Confirm your order</h1><p>Review the details below before placing your cash-on-delivery order.</p></div>
-          {!draft ? (
-            <section className="checkout-empty"><div className="empty-mark">—</div><h2>Your checkout session has expired</h2><p>Return to checkout to enter your delivery details again.</p><Link href="/checkout" className="checkout-button">Return to checkout</Link></section>
-          ) : (
-            <form onSubmit={place} className="payment-grid">
-              <div className="payment-main"><section className="checkout-card payment-method-card"><div className="card-heading"><span className="card-number">01</span><div><h2>Payment method</h2><p>Safe and simple payment on delivery.</p></div></div><div className="cod-method"><span className="cod-icon">৳</span><div><strong>Cash on delivery</strong><p>Pay in cash when your JABIYEN order arrives.</p></div><span className="selected-check">✓</span></div></section><section className="checkout-card"><div className="card-heading"><span className="card-number">02</span><div><h2>Delivering to</h2><p>{draft.customer?.name}</p></div><Link href="/checkout" className="edit-link">Edit</Link></div><div className="address-review"><strong>{draft.customer?.address?.line1}</strong><span>{[draft.customer?.address?.city, draft.customer?.address?.district, draft.customer?.address?.postal_code].filter(Boolean).join(', ')}</span><span>{draft.customer?.phone}</span></div></section>{error && <p className="checkout-error" role="alert">{error}</p>}<button className="checkout-button checkout-submit" disabled={loading}>{loading ? 'Placing your order…' : 'Place cash-on-delivery order'}<span>→</span></button><p className="payment-terms">By placing this order, you agree to our delivery terms and confirm that the information provided is accurate.</p></div>
-              <aside className="checkout-summary"><div className="summary-top"><span>Order summary</span><strong>{draft.display_items?.length || 0} items</strong></div><div className="summary-items">{draft.display_items?.map((item: any, index: number) => <div className="summary-item" key={`${item.product_id}-${index}`}><img className="item-img" src={item.img || '/logo.png'} alt="" /><div><strong>{item.title}</strong><span>Qty {item.quantity || 1}</span></div><b>{formatMoney(Number(item.price || 0) * Number(item.quantity || 1))}</b></div>)}</div><div className="summary-total"><div><span>Subtotal</span><b>{formatMoney(subtotal)}</b></div><div><span>Delivery</span><b>{fee == null ? '—' : formatMoney(fee)}</b></div><div className="total-line"><span>Total</span><strong>{total == null ? '—' : formatMoney(total)}</strong></div></div><p className="secure-note">Secure checkout · No payment collected now</p></aside>
-            </form>
-          )}
+  if (authLoading || pageLoading) return <main className="checkout-page"><div className="checkout-empty"><h2>Verifying your order…</h2><p>Checking your account, saved address and current delivery eligibility.</p></div></main>;
+
+  return <>
+    <Head><title>Confirm order | JABIYEN</title><meta name="robots" content="noindex" /></Head>
+    <main className="checkout-page"><div className="checkout-shell">
+      <header className="checkout-header"><Link href="/" className="checkout-brand"><img src="/logo.png" alt="JABIYEN" /><span>JABIYEN</span></Link><div className="checkout-steps"><Link href="/checkout">01 Address</Link><i /><span className="is-current">02 Confirm</span></div></header>
+      <div className="checkout-heading"><p className="eyebrow">Final server check</p><h1>Confirm your order.</h1><p>Your saved account details are read-only here. The server will calculate the final USD amount and verify every selected variant before acceptance.</p></div>
+      {!draft || !address ? <section className="checkout-empty"><div className="empty-mark">—</div><h2>{error || 'Your secure checkout session has expired'}</h2><p>Return to checkout and select a valid saved address.</p><Link href="/checkout" className="checkout-button">Return to checkout</Link></section> : <form onSubmit={place} className="payment-grid">
+        <div className="payment-main"><section className="checkout-card payment-method-card"><div className="card-heading"><span className="card-number">01</span><div><h2>Payment method</h2><p>Safe and simple payment on delivery.</p></div></div><div className="cod-method"><span className="cod-icon">$</span><div><strong>Cash on delivery</strong><p>Pay when your verified JABIYEN order arrives.</p></div><span className="selected-check">✓</span></div></section>
+          <section className="checkout-card"><div className="card-heading"><span className="card-number">02</span><div><h2>Delivering to</h2><p>Saved in your account</p></div><Link href="/checkout" className="edit-link">Change</Link></div><div className="address-review"><strong>{address.full_name}</strong><span>{[address.street_address, address.apartment_suite, address.city, address.state_province, address.country, address.postal_code].filter(Boolean).join(', ')}</span><span>{address.phone_number}</span><small className="read-only-label">Read-only account data</small></div></section>
+          {error && <p className="checkout-error" role="alert">{error}</p>}
+          <button className="checkout-button checkout-submit" disabled={loading}>{loading ? 'Verifying and placing order…' : 'Place secure cash-on-delivery order'}<span>→</span></button><p className="payment-terms">By placing this order, you authorize JABIYEN to use the saved verified account address. Prices, stock, variants and delivery fee are verified server-side.</p>
         </div>
-      </main>
-    </>
-  );
+        <aside className="checkout-summary"><div className="summary-top"><span>Order estimate</span><strong>{draft.display_items?.length || 0} items</strong></div><div className="summary-items">{draft.display_items?.map((item: any, index: number) => <div className="summary-item" key={`${item.product_id}-${index}`}><img className="item-img" src={item.img || '/logo.png'} alt="" /><div><strong>{item.title}</strong><span>Qty {item.quantity || 1}{item.color_name ? ` · ${item.color_name}` : ''}{item.size_name ? ` · ${item.size_name}` : ''}</span></div><b>{formatMoney(Number(item.price || 0) * Number(item.quantity || 1))}</b></div>)}</div><div className="summary-total"><div><span>Estimated subtotal</span><b>{formatMoney(estimateSubtotal)}</b></div><div><span>Delivery</span><b>Server calculated</b></div><div className="total-line"><span>Final total</span><strong>Confirmed after verification</strong></div></div><p className="secure-note">No payment collected now · USD base pricing</p></aside>
+      </form>}
+    </div></main>
+  </>;
 }

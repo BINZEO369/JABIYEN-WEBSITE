@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { randomUUID, randomBytes, createHash, createHmac } from 'node:crypto';
 import { db } from './db';
 import { config } from './config';
+import { requireUser } from './account';
 
 const router = Router();
 const hashToken = (value: string) => createHash('sha256').update(value).digest('hex');
@@ -12,22 +13,23 @@ const requestFingerprint = (req: any) =>
 
 router.post('/api/orders', async (req, res) => {
   try {
+    const auth = await requireUser(req);
+    if (!auth.ok) return res.status(auth.status).json({ success: false, error: auth.error });
+    if (!auth.user.email_verified_at || auth.user.account_status !== 'active') return res.status(403).json({ success: false, error: 'A verified active account is required to place an order.' });
     const body = req.body || {};
-    if (!Array.isArray(body.items) || !body.items.length || !body.customer?.address) {
-      return res.status(400).json({ success: false, error: 'Please check your contact, delivery, and cart details.' });
+    if (!Array.isArray(body.items) || !body.items.length || body.items.length > 20 || !body.address_id || !['Standard', 'Express'].includes(body.delivery_type || 'Standard')) {
+      return res.status(400).json({ success: false, error: 'Please select a saved delivery address and delivery method.' });
     }
-    const token = typeof body.access_token === 'string' ? body.access_token : randomBytes(32).toString('hex');
+    const token = randomBytes(32).toString('hex');
     const idempotency = body.idempotency_key || randomUUID();
-    const { data, error } = await db.rpc('create_jabiyen_cod_order', {
+    const { data, error } = await db.rpc('create_jabiyen_account_cod_order', {
+      p_user_id: auth.user.id,
+      p_address_id: String(body.address_id),
       p_idempotency_key: idempotency,
       p_access_token_hash: hashToken(token),
       p_request_fingerprint: requestFingerprint(req),
-      p_customer: {
-        ...body.customer,
-        delivery_type: body.delivery_type || 'Standard',
-        quoted_delivery_fee: body.quoted_delivery_fee ?? null,
-      },
-      p_items: body.items,
+      p_delivery_type: body.delivery_type || 'Standard',
+      p_items: body.items.map((item: any) => ({ product_id: item.product_id, variant_id: item.variant_id || null, quantity: Number(item.quantity) })),
     });
     if (error) throw error;
     if (!data?.ok) {

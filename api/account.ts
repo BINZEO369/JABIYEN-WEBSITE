@@ -47,7 +47,7 @@ async function sendVerificationEmail(db: any, user: any) {
   return token.record;
 }
 
-async function requireUser(req: RequestLike) {
+export async function requireUser(req: RequestLike) {
   const token = String(req.headers?.authorization || '').replace(/^Bearer\s+/i, '').trim();
   if (!token) return { ok: false as const, status: 401, error: 'Sign-in required' };
   const db = getJabiyenDb();

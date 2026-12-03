@@ -1,6 +1,6 @@
 import type { NextApiRequest, NextApiResponse } from 'next';
 import { randomUUID } from 'node:crypto';
-import { handleAccountRequest } from './account';
+import { handleAccountRequest, requireUser } from './account';
 import { authenticateJabiyenAdmin, formatProduct, formatProducts, getJabiyenAuthClient, getJabiyenDb, getJabiyenAdmin, hashToken, orderToken, requestFingerprint, slugify } from './jabiyen-api';
 
 const active = (query: any, table: string) => query.from(table).select('*').eq('is_active', true);
@@ -228,10 +228,16 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       if (error) throw error; return data?.ok ? json(res, 200, { success: true, quote: data.quote }) : json(res, 409, { success: false, error: data?.message || 'Delivery is not available.' });
     }
     if (req.method === 'POST' && path === 'orders') {
-      const body = req.body || {}; if (!Array.isArray(body.items) || !body.items.length || !body.customer?.address) return json(res, 400, { success: false, error: 'Please check your contact, delivery, and cart details.' });
-      const token = typeof body.access_token === 'string' ? body.access_token : orderToken();
+      const auth = await requireUser(req);
+      if (!auth.ok) return json(res, auth.status, { success: false, error: auth.error });
+      if (!auth.user.email_verified_at || auth.user.account_status !== 'active') return json(res, 403, { success: false, error: 'A verified active account is required to place an order.' });
+      const body = req.body || {};
+      if (!Array.isArray(body.items) || !body.items.length || body.items.length > 20 || !body.address_id || !['Standard', 'Express'].includes(body.delivery_type || 'Standard')) {
+        return json(res, 400, { success: false, error: 'Please select a saved delivery address and delivery method.' });
+      }
+      const token = orderToken();
       const idempotency = body.idempotency_key || randomUUID();
-      const { data, error } = await db.rpc('create_jabiyen_cod_order', { p_idempotency_key: idempotency, p_access_token_hash: hashToken(token), p_request_fingerprint: requestFingerprint(req), p_customer: { ...body.customer, delivery_type: body.delivery_type || 'Standard', quoted_delivery_fee: body.quoted_delivery_fee ?? null }, p_items: body.items });
+      const { data, error } = await db.rpc('create_jabiyen_account_cod_order', { p_user_id: auth.user.id, p_address_id: String(body.address_id), p_idempotency_key: idempotency, p_access_token_hash: hashToken(token), p_request_fingerprint: requestFingerprint(req), p_delivery_type: body.delivery_type || 'Standard', p_items: body.items.map((item: any) => ({ product_id: item.product_id, variant_id: item.variant_id || null, quantity: Number(item.quantity) })) });
       if (error) throw error; if (!data?.ok) return json(res, 409, { success: false, error: data?.message || 'We could not complete this order.' });
       return json(res, data.duplicate ? 200 : 201, { success: true, order: data.order, access_token: token, message: 'Your cash-on-delivery order has been received.' });
     }
