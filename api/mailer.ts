@@ -1,0 +1,101 @@
+import nodemailer, { type Transporter } from 'nodemailer';
+
+export type MailMessage = {
+  to: string;
+  subject: string;
+  html: string;
+  text: string;
+};
+
+type MailConfig = {
+  host: string;
+  port: number;
+  secure: boolean;
+  user: string;
+  password: string;
+  fromName: string;
+  fromEmail: string;
+};
+
+let transporter: Transporter | null = null;
+let transporterKey = '';
+
+const env = (name: string, fallback = '') => String(process.env[name] || fallback).trim();
+const bool = (value: string, fallback: boolean) => value ? ['1', 'true', 'yes', 'on'].includes(value.toLowerCase()) : fallback;
+
+export function getMailConfig(): MailConfig | null {
+  const user = env('SMTP_USER');
+  const password = env('SMTP_PASSWORD');
+  if (!user || !password) return null;
+  const host = env('SMTP_HOST', 'smtp.gmail.com');
+  const port = Number(env('SMTP_PORT', '465')) || 465;
+  return {
+    host,
+    port,
+    secure: bool(env('SMTP_SECURE'), port === 465),
+    user,
+    password,
+    fromName: env('SMTP_FROM_NAME', 'JABIYEN'),
+    fromEmail: env('SMTP_FROM_EMAIL', user),
+  };
+}
+
+export function isMailConfigured() {
+  return Boolean(getMailConfig());
+}
+
+function getTransporter() {
+  const config = getMailConfig();
+  if (!config) throw new Error('SMTP is not configured. Add SMTP_USER and SMTP_PASSWORD.');
+  const key = JSON.stringify(config);
+  if (!transporter || transporterKey !== key) {
+    transporter = nodemailer.createTransport({
+      host: config.host,
+      port: config.port,
+      secure: config.secure,
+      auth: { user: config.user, pass: config.password },
+    });
+    transporterKey = key;
+  }
+  return { transporter, config };
+}
+
+export async function sendMail(message: MailMessage) {
+  const { transporter, config } = getTransporter();
+  return transporter.sendMail({
+    from: { name: config.fromName, address: config.fromEmail },
+    to: message.to,
+    subject: message.subject,
+    text: message.text,
+    html: message.html,
+  });
+}
+
+const escapeHtml = (value: string) => value.replace(/[&<>'"]/g, (character) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;' }[character] || character));
+const layout = (title: string, content: string) => `<!doctype html><html><body style="margin:0;background:#f6f4ef;font-family:Arial,sans-serif;color:#1d1d1b"><div style="max-width:600px;margin:32px auto;background:#fff;padding:36px;border:1px solid #e5e1d8"><div style="font-size:24px;letter-spacing:3px;font-weight:700;margin-bottom:30px">JABIYEN</div><h1 style="font-size:24px;font-weight:500">${title}</h1>${content}<p style="margin-top:32px;color:#777;font-size:12px">This is an automated message from JABIYEN. Please do not reply to this email.</p></div></body></html>`;
+const button = (url: string, label: string) => `<p style="margin:28px 0"><a href="${escapeHtml(url)}" style="display:inline-block;background:#1d1d1b;color:#fff;text-decoration:none;padding:13px 22px">${label}</a></p>`;
+
+export function verificationEmail(firstName: string, url: string, hours: number) {
+  const name = escapeHtml(firstName || 'there');
+  return { subject: 'Verify your JABIYEN email address', text: `Hi ${firstName || 'there'}, verify your JABIYEN email address: ${url}\nThis link expires in ${hours} hours.`, html: layout('Verify your email address', `<p>Hi ${name},</p><p>Please verify your email address to secure your JABIYEN account.</p>${button(url, 'Verify email address')}<p style="font-size:12px;color:#777">This link expires in ${hours} hours.</p>`) };
+}
+
+export function passwordResetEmail(firstName: string, url: string, minutes: number) {
+  const name = escapeHtml(firstName || 'there');
+  return { subject: 'Reset your JABIYEN password', text: `Hi ${firstName || 'there'}, reset your JABIYEN password: ${url}\nThis link expires in ${minutes} minutes.`, html: layout('Reset your password', `<p>Hi ${name},</p><p>We received a request to reset your JABIYEN password. If this was you, continue using the button below.</p>${button(url, 'Reset password')}<p style="font-size:12px;color:#777">This link expires in ${minutes} minutes. If you did not request this, you can safely ignore this email.</p>`) };
+}
+
+export function welcomeEmail(firstName: string) {
+  const name = escapeHtml(firstName || 'there');
+  return { subject: 'Welcome to JABIYEN', text: `Welcome to JABIYEN, ${firstName || 'there'}!`, html: layout('Welcome to JABIYEN', `<p>Hi ${name},</p><p>Welcome to JABIYEN. Your account is ready to use.</p>`) };
+}
+
+export function securityEmail(firstName: string, subject: string, message: string) {
+  const name = escapeHtml(firstName || 'there');
+  return { subject, text: `Hi ${firstName || 'there'},\n\n${message}`, html: layout('Security notification', `<p>Hi ${name},</p><p>${escapeHtml(message)}</p>`) };
+}
+
+export const appBaseUrl = () => env('APP_BASE_URL', 'http://localhost:3000').replace(/\/$/, '');
+export const apiBaseUrl = () => env('JABIYEN_API_ORIGIN', appBaseUrl()).replace(/\/$/, '');
+export const verificationHours = () => Math.max(1, Number(env('EMAIL_VERIFICATION_EXPIRES_HOURS', '24')) || 24);
+export const resetMinutes = () => Math.max(5, Number(env('PASSWORD_RESET_EXPIRES_MINUTES', '30')) || 30);

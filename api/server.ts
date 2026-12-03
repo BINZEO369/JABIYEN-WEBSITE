@@ -37,7 +37,7 @@ app.get('/api', apiInfo);
 
 app.use('/api', async (req, res, next) => {
   const path = req.path.replace(/^\/+/, '');
-  if (path === 'auth/sign-up' || path === 'auth/sign-in' || path === 'auth/session' || path === 'auth/logout' || path === 'account' || path.startsWith('account/')) {
+  if (path.startsWith('auth/') || path === 'account' || path.startsWith('account/')) {
     try {
       if (await handleAccountRequest(req, res, path)) return;
     } catch (error: any) {
