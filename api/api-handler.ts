@@ -1,7 +1,7 @@
 import type { NextApiRequest, NextApiResponse } from 'next';
 import { randomUUID } from 'node:crypto';
 import { handleAccountRequest, requireUser } from './account';
-import { getVerifiedCheckoutQuote } from './checkout-security';
+import { getVerifiedCheckoutContext, getVerifiedCheckoutQuote } from './checkout-security';
 import { authenticateJabiyenAdmin, formatProduct, formatProducts, getJabiyenAuthClient, getJabiyenDb, getJabiyenAdmin, hashToken, orderToken, requestFingerprint, slugify } from './jabiyen-api';
 
 const active = (query: any, table: string) => query.from(table).select('*').eq('is_active', true);
@@ -51,6 +51,11 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     const accountHandled = await handleAccountRequest(req, res, path);
     if (accountHandled) return;
     const db = getJabiyenDb();
+    if (req.method === 'GET' && path === 'checkout/context') {
+      const result = await getVerifiedCheckoutContext(req, db);
+      if (!result.ok) return json(res, result.status, { success: false, error: result.error });
+      return json(res, 200, { success: true, data: { addresses: result.addresses } });
+    }
     if (req.method === 'POST' && path === 'checkout/quote') {
       const result = await getVerifiedCheckoutQuote(req, db);
       if (!result.ok) return json(res, result.status, { success: false, code: result.code, error: result.error });
@@ -106,6 +111,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
           { method: 'GET', path: '/api/blog/all', description: 'Active blog posts' },
           { method: 'GET', path: '/api/shipping/quote', description: 'Shipping quote' },
           { method: 'POST', path: '/api/checkout/quote', description: 'Verified account delivery quote' },
+          { method: 'GET', path: '/api/checkout/context', description: 'Verified checkout addresses' },
           { method: 'POST', path: '/api/orders', description: 'Create a cash-on-delivery order' },
           { method: 'GET', path: '/api/orders/[orderNumber]', description: 'Track an order using access token' },
           { method: 'POST', path: '/api/auth/sign-up', description: 'Create a JABIYEN customer account' },

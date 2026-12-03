@@ -8,6 +8,7 @@
 export const JABIYEN_CHECKOUT_ENDPOINTS = {
   shippingQuote: '/api/shipping/quote',
   verifiedAccountQuote: '/api/checkout/quote',
+  context: '/api/checkout/context',
   createOrder: '/api/orders',
   getOrder: '/api/orders/:orderNumber',
 } as const;

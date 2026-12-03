@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/router';
 import { useCartState } from '../components/layout/CartDrawer';
 import { useCurrency } from '../components/currency/CurrencyProvider';
-import { accountRequest, useAuth } from '../components/auth/AuthProvider';
+import { checkoutRequest, useAuth } from '../components/auth/AuthProvider';
 
 const DRAFT = 'jabiyen_checkout_draft_v2';
 const ACCESS = 'jabiyen_order_access_v1';
@@ -33,7 +33,7 @@ export default function PaymentPage() {
 
   useEffect(() => {
     if (!token || !draft?.address_id) { if (draft && !draft.address_id) setPageLoading(false); return; }
-    accountRequest<{ data: { addresses: any[] } }>('account', {}, token)
+    checkoutRequest<{ data: { addresses: any[] } }>('checkout/context', {}, token)
       .then((result) => {
         const saved = (result.data.addresses || []).find((item: any) => String(item.id) === String(draft.address_id));
         if (!saved) throw new Error('This saved address is no longer available. Please choose another address.');
@@ -46,7 +46,7 @@ export default function PaymentPage() {
   useEffect(() => {
     if (!token || !draft?.address_id || !draft?.items?.length) return;
     setQuote(null); setQuoteLoading(true); setError('');
-    accountRequest<any>('checkout/quote', {
+    checkoutRequest<any>('checkout/quote', {
       method: 'POST',
       body: JSON.stringify({ address_id: draft.address_id, delivery_type: draft.delivery_type, items: draft.items }),
     }, token)
@@ -63,7 +63,7 @@ export default function PaymentPage() {
     setLoading(true); setError('');
     try {
       const idempotency_key = crypto.randomUUID();
-      const result = await accountRequest<any>('orders', { method: 'POST', body: JSON.stringify({ address_id: draft.address_id, delivery_type: draft.delivery_type, items: draft.items, idempotency_key }) }, token);
+      const result = await checkoutRequest<any>('orders', { method: 'POST', body: JSON.stringify({ address_id: draft.address_id, delivery_type: draft.delivery_type, items: draft.items, idempotency_key }) }, token);
       const order = result.order;
       sessionStorage.setItem(ACCESS, JSON.stringify({ order_number: order.order_number, access_token: result.access_token, created_at: Date.now() }));
       sessionStorage.setItem(SNAPSHOT, JSON.stringify({ order, display_items: draft.display_items, address }));

@@ -1,8 +1,19 @@
 import { Router } from 'express';
 import { db } from './db';
-import { getVerifiedCheckoutQuote } from './checkout-security';
+import { getVerifiedCheckoutContext, getVerifiedCheckoutQuote } from './checkout-security';
 
 const router = Router();
+
+router.get('/api/checkout/context', async (req, res) => {
+  try {
+    const result = await getVerifiedCheckoutContext(req, db);
+    if (!result.ok) return res.status(result.status).json({ success: false, error: result.error });
+    return res.status(200).json({ success: true, data: { addresses: result.addresses } });
+  } catch (error: any) {
+    console.error('[JABIYEN_CHECKOUT_CONTEXT]', error?.message || 'unknown');
+    return res.status(503).json({ success: false, error: 'Checkout context is temporarily unavailable.' });
+  }
+});
 
 router.post('/api/checkout/quote', async (req, res) => {
   try {

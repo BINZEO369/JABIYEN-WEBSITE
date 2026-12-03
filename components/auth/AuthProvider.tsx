@@ -13,6 +13,19 @@ export async function accountRequest<T = any>(path: string, options: RequestInit
   return body;
 }
 
+export async function checkoutRequest<T = any>(path: string, options: RequestInit = {}, token?: string | null, timeoutMs = 4500): Promise<T> {
+  const controller = new AbortController();
+  const timer = window.setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    return await accountRequest<T>(path, { ...options, signal: controller.signal }, token);
+  } catch (error: any) {
+    if (error?.name === 'AbortError') throw new Error('Checkout verification took too long. Please try again or make your saved address more specific.');
+    throw error;
+  } finally {
+    window.clearTimeout(timer);
+  }
+}
+
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<AuthUser | null>(null);
   const [token, setToken] = useState<string | null>(null);

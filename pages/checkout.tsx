@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/router';
 import { useCartState } from '../components/layout/CartDrawer';
 import { useCurrency } from '../components/currency/CurrencyProvider';
-import { accountRequest, useAuth } from '../components/auth/AuthProvider';
+import { checkoutRequest, useAuth } from '../components/auth/AuthProvider';
 
 const DRAFT = 'jabiyen_checkout_draft_v2';
 
@@ -28,7 +28,7 @@ export default function CheckoutPage() {
   useEffect(() => {
     if (!token) return;
     setAccountLoading(true);
-    accountRequest<{ data: { addresses: any[] } }>('account', {}, token)
+    checkoutRequest<{ data: { addresses: any[] } }>('checkout/context', {}, token)
       .then((result) => {
         const saved = result.data.addresses || [];
         setAddresses(saved);
@@ -44,7 +44,7 @@ export default function CheckoutPage() {
   useEffect(() => {
     if (!token || !selectedAddress || !cart.length) { setQuote(null); return; }
     setQuote(null); setQuoteLoading(true); setError('');
-    accountRequest<any>('checkout/quote', {
+    checkoutRequest<any>('checkout/quote', {
       method: 'POST',
       body: JSON.stringify({ address_id: String(selectedAddress.id), delivery_type: deliveryType, items: cart.map((item: any) => ({ product_id: item.product_id, variant_id: item.variant_id || null, quantity: Number(item.quantity || 1) })) }),
     }, token)
