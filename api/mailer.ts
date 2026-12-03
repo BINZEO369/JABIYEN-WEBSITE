@@ -96,6 +96,5 @@ export function securityEmail(firstName: string, subject: string, message: strin
 }
 
 export const appBaseUrl = () => env('APP_BASE_URL', 'http://localhost:3000').replace(/\/$/, '');
-export const apiBaseUrl = () => env('JABIYEN_API_ORIGIN', appBaseUrl()).replace(/\/$/, '');
 export const verificationHours = () => Math.max(1, Number(env('EMAIL_VERIFICATION_EXPIRES_HOURS', '24')) || 24);
 export const resetMinutes = () => Math.max(5, Number(env('PASSWORD_RESET_EXPIRES_MINUTES', '30')) || 30);

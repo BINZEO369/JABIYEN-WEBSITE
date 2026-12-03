@@ -38,8 +38,9 @@ All SMTP variables are server-only. Never prefix them with `NEXT_PUBLIC_`, commi
 
 ## Implemented mail flows
 
-- Signup remains immediately active and creates a session without mandatory verification. When SMTP is configured, a welcome email is sent in the background; a welcome-mail failure does not fail signup.
+- Signup now requires email verification. No customer session is created until the verification link is consumed. If SMTP is unavailable or the verification email cannot be delivered, the newly created account is rolled back and signup fails safely.
 - `POST /api/auth/email-verification/request` requires the signed-in customer and sends a verification link.
+- `POST /api/auth/email-verification/resend` accepts `{ "email": "..." }` and sends a new link for an unverified account.
 - `GET /api/auth/verify-email?token=...&email=...` consumes the link and marks `users.email_verified_at`.
 - `POST /api/auth/password-reset/request` accepts `{ "email": "..." }` and always returns a generic response to prevent account enumeration.
 - `POST /api/auth/password-reset/confirm` accepts `{ "email": "...", "token": "...", "password": "..." }`, hashes the new password with the existing scrypt scheme, consumes the token, and revokes existing sessions.

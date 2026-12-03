@@ -1,7 +1,7 @@
 import { randomBytes, randomUUID, scryptSync, timingSafeEqual } from 'node:crypto';
 import type { NextApiRequest, NextApiResponse } from 'next';
 import { getJabiyenDb, hashToken } from './jabiyen-api';
-import { apiBaseUrl, appBaseUrl, isMailConfigured, passwordResetEmail, resetMinutes, sendMail, verificationEmail, verificationHours, welcomeEmail } from './mailer';
+import { appBaseUrl, isMailConfigured, passwordResetEmail, resetMinutes, sendMail, verificationEmail, verificationHours } from './mailer';
 
 type RequestLike = NextApiRequest | any;
 type ResponseLike = NextApiResponse | any;
@@ -42,7 +42,7 @@ async function createVerification(db: any, user: any, type: 'email' | 'password_
 async function sendVerificationEmail(db: any, user: any) {
   if (!isMailConfigured()) throw new Error('SMTP is not configured');
   const token = await createVerification(db, user, 'email');
-  const url = `${apiBaseUrl()}/api/auth/verify-email?token=${encodeURIComponent(token.rawToken)}&email=${encodeURIComponent(user.email)}`;
+  const url = `${appBaseUrl()}/verify-email?token=${encodeURIComponent(token.rawToken)}&email=${encodeURIComponent(user.email)}`;
   await sendMail({ to: user.email, ...verificationEmail(user.first_name, url, verificationHours()) });
   return token.record;
 }
@@ -151,6 +151,17 @@ export async function handleAccountRequest(req: RequestLike, res: ResponseLike, 
     }
   }
 
+  if (req.method === 'POST' && path === 'auth/email-verification/resend') {
+    const email = id(req.body?.email).toLowerCase();
+    if (!email) return send(res, 422, { success: false, error: 'Email is required.' });
+    const db = getJabiyenDb();
+    const { data: user } = await db.from('users').select('id,email,first_name,email_verified_at').eq('email', email).maybeSingle();
+    if (user && !user.email_verified_at && isMailConfigured()) {
+      try { await sendVerificationEmail(db, user); } catch (error: any) { console.error('[JABIYEN_EMAIL_VERIFICATION_RESEND]', error?.message || 'unknown'); }
+    }
+    return send(res, 202, { success: true, message: 'If the account is awaiting verification, a new verification link has been sent.' });
+  }
+
   if (req.method === 'POST' && path === 'auth/sign-up') {
     const email = id(req.body?.email).toLowerCase();
     const password = typeof req.body?.password === 'string' ? req.body.password : '';
@@ -168,18 +179,25 @@ export async function handleAccountRequest(req: RequestLike, res: ResponseLike, 
     const user = { id: randomUUID(), first_name: id(req.body?.first_name) || name || null, last_name: id(req.body?.last_name) || null, email, password_hash: hashPassword(password), phone_number: null, country_code: countryCode, account_status: 'active', email_verified_at: null };
     const { data, error } = await db.from('users').insert(user).select('*').single();
     if (error) throw error;
-    const rawToken = randomBytes(32).toString('hex');
-    const expiresAt = sessionExpiry();
     await Promise.all([
       db.from('user_profiles').insert({ user_id: user.id }),
       db.from('user_preferences').insert({ user_id: user.id }),
       db.from('user_notification_preferences').insert({ user_id: user.id }),
       db.from('user_account_settings').insert({ user_id: user.id, country_code: country.country_code, preferred_language: country.language_code, preferred_currency: country.currency_code, timezone: country.timezone }),
       db.from('user_wishlist').insert({ user_id: user.id, wishlist_name: 'My Wishlist' }),
-      db.from('user_sessions').insert({ user_id: user.id, session_token_hash: hashToken(rawToken), device_name: id(req.body?.device_name) || null, ip_address: req.headers?.['x-forwarded-for'] || null, browser_information: id(req.headers?.['user-agent']) || null, session_expires_at: expiresAt, last_activity_at: new Date().toISOString() }),
     ]);
-    if (isMailConfigured()) sendMail({ to: user.email, ...welcomeEmail(user.first_name || '') }).catch((mailError) => console.error('[JABIYEN_WELCOME_EMAIL]', mailError?.message || 'unknown'));
-    return send(res, 201, { success: true, data: { user: safeUser(data), session: { access_token: rawToken, expires_at: expiresAt }, requires_email_confirmation: false } });
+    if (!isMailConfigured()) {
+      await db.from('users').delete().eq('id', user.id);
+      return send(res, 503, { success: false, error: 'Email verification is temporarily unavailable. Please try again later.' });
+    }
+    try {
+      const verification = await sendVerificationEmail(db, user);
+      return send(res, 201, { success: true, data: { user: safeUser(data), verification_expires_at: verification.token_expires_at }, requires_email_confirmation: true, message: 'Account created. Check your email and verify your address before signing in.' });
+    } catch (mailError: any) {
+      console.error('[JABIYEN_SIGNUP_VERIFICATION_EMAIL]', mailError?.message || 'unknown');
+      await db.from('users').delete().eq('id', user.id);
+      return send(res, 503, { success: false, error: 'We could not send the verification email. Please try again later.' });
+    }
   }
 
   if (req.method === 'POST' && path === 'auth/sign-in') {
@@ -192,6 +210,7 @@ export async function handleAccountRequest(req: RequestLike, res: ResponseLike, 
       if (user) await db.from('user_login_history').insert({ user_id: user.id, ip_address: req.headers?.['x-forwarded-for'] || null, device_name: id(req.body?.device_name) || null, browser_information: id(req.headers?.['user-agent']) || null, login_status: 'failed' });
       return send(res, 401, { success: false, error: 'Invalid email or password.' });
     }
+    if (!user.email_verified_at) return send(res, 403, { success: false, error: 'Please verify your email address before signing in.', requires_email_confirmation: true });
     const rawToken = randomBytes(32).toString('hex');
     const expiresAt = sessionExpiry();
     await Promise.all([

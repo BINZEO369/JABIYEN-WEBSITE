@@ -10,13 +10,16 @@ export default function SignInPage() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
+  const [verificationBlocked, setVerificationBlocked] = useState(false);
+  const [resendMessage, setResendMessage] = useState('');
   const [busy, setBusy] = useState(false);
   useEffect(() => { if (user) router.replace('/account'); }, [user, router]);
   const submit = async (event: FormEvent) => {
-    event.preventDefault(); setBusy(true); setError('');
+    event.preventDefault(); setBusy(true); setError(''); setResendMessage(''); setVerificationBlocked(false);
     try { const result = await accountRequest<{ data: { session: { access_token: string } } }>('auth/sign-in', { method: 'POST', body: JSON.stringify({ email, password }) }); localStorage.setItem(TOKEN_KEY, result.data.session.access_token); await refresh(); router.replace('/account'); }
-    catch (err: any) { setError(err.message || 'Could not sign in.'); }
+    catch (err: any) { setError(err.message || 'Could not sign in.'); if (err.message?.toLowerCase().includes('verify your email')) setVerificationBlocked(true); }
     finally { setBusy(false); }
   };
-  return <><Head><title>Sign In | JABIYEN</title></Head><main className="account-auth-page"><section className="account-auth-card"><p className="account-eyebrow">JABIYEN ACCOUNT</p><h1>Welcome back.</h1><p className="account-muted">Sign in to manage your profile, wishlist and orders.</p><form onSubmit={submit} className="account-form"><label>Email address<input type="email" value={email} onChange={(e) => setEmail(e.target.value)} required autoComplete="email" /></label><label>Password<input type="password" value={password} onChange={(e) => setPassword(e.target.value)} required autoComplete="current-password" /></label>{error && <p className="account-error">{error}</p>}<button className="account-primary-button" disabled={busy}>{busy ? 'Signing in…' : 'Sign in'}</button></form><p className="account-switch">New to JABIYEN? <Link href="/sign-up">Create an account</Link></p></section></main></>;
+  const resend = async () => { setBusy(true); setResendMessage(''); try { const result = await accountRequest<{ message?: string }>('auth/email-verification/resend', { method: 'POST', body: JSON.stringify({ email }) }); setResendMessage(result.message || 'If your account is awaiting verification, a new link has been sent.'); } catch (err: any) { setResendMessage(err.message || 'Could not resend the verification email.'); } finally { setBusy(false); } };
+  return <><Head><title>Sign In | JABIYEN</title></Head><main className="account-auth-page"><section className="account-auth-card"><p className="account-eyebrow">JABIYEN ACCOUNT</p><h1>Welcome back.</h1><p className="account-muted">Sign in to manage your profile, wishlist and orders.</p><form onSubmit={submit} className="account-form"><label>Email address<input type="email" value={email} onChange={(e) => setEmail(e.target.value)} required autoComplete="email" /></label><label>Password<input type="password" value={password} onChange={(e) => setPassword(e.target.value)} required autoComplete="current-password" /></label>{error && <p className="account-error">{error}</p>}{resendMessage && <p className="account-success">{resendMessage}</p>}<button className="account-primary-button" disabled={busy}>{busy ? 'Signing in…' : 'Sign in'}</button>{verificationBlocked && <button type="button" className="account-secondary-button" onClick={resend} disabled={busy}>Resend verification email</button>}</form><p className="account-switch">New to JABIYEN? <Link href="/sign-up">Create an account</Link></p></section></main></>;
 }
