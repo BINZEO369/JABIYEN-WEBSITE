@@ -19,6 +19,8 @@ export default function PaymentPage() {
   const [address, setAddress] = useState<any>(null);
   const [loading, setLoading] = useState(false);
   const [pageLoading, setPageLoading] = useState(true);
+  const [quote, setQuote] = useState<any>(null);
+  const [quoteLoading, setQuoteLoading] = useState(false);
   const [error, setError] = useState('');
 
   useEffect(() => {
@@ -41,11 +43,23 @@ export default function PaymentPage() {
       .finally(() => setPageLoading(false));
   }, [token, draft]);
 
+  useEffect(() => {
+    if (!token || !draft?.address_id || !draft?.items?.length) return;
+    setQuote(null); setQuoteLoading(true); setError('');
+    accountRequest<any>('checkout/quote', {
+      method: 'POST',
+      body: JSON.stringify({ address_id: draft.address_id, delivery_type: draft.delivery_type, items: draft.items }),
+    }, token)
+      .then((result) => setQuote(result))
+      .catch((err: any) => setError(err.message || 'The live delivery quote could not be calculated. Please return to checkout and improve the address.'))
+      .finally(() => setQuoteLoading(false));
+  }, [token, draft]);
+
   const estimateSubtotal = useMemo(() => draft?.display_items?.reduce((sum: number, item: any) => sum + Number(item.price || 0) * Number(item.quantity || 1), 0) || 0, [draft]);
 
   const place = async (event: any) => {
     event.preventDefault();
-    if (!draft || !address || !token) return;
+    if (!draft || !address || !token || !quote) return;
     setLoading(true); setError('');
     try {
       const idempotency_key = crypto.randomUUID();
@@ -72,9 +86,9 @@ export default function PaymentPage() {
         <div className="payment-main"><section className="checkout-card payment-method-card"><div className="card-heading"><span className="card-number">01</span><div><h2>Payment method</h2><p>Safe and simple payment on delivery.</p></div></div><div className="cod-method"><span className="cod-icon">$</span><div><strong>Cash on delivery</strong><p>Pay when your verified JABIYEN order arrives.</p></div><span className="selected-check">✓</span></div></section>
           <section className="checkout-card"><div className="card-heading"><span className="card-number">02</span><div><h2>Delivering to</h2><p>Saved in your account</p></div><Link href="/checkout" className="edit-link">Change</Link></div><div className="address-review"><strong>{address.full_name}</strong><span>{[address.street_address, address.apartment_suite, address.city, address.state_province, address.country, address.postal_code].filter(Boolean).join(', ')}</span><span>{address.phone_number}</span><small className="read-only-label">Read-only account data</small></div></section>
           {error && <p className="checkout-error" role="alert">{error}</p>}
-          <button className="checkout-button checkout-submit" disabled={loading}>{loading ? 'Verifying and placing order…' : 'Place secure cash-on-delivery order'}<span>→</span></button><p className="payment-terms">By placing this order, you authorize JABIYEN to use the saved verified account address. Prices, stock, variants and delivery fee are verified server-side.</p>
+          <button className="checkout-button checkout-submit" disabled={loading || quoteLoading || !quote}>{loading ? 'Verifying and placing order…' : quoteLoading ? 'Calculating live total…' : 'Place secure cash-on-delivery order'}<span>→</span></button><p className="payment-terms">By placing this order, you authorize JABIYEN to use the saved verified account address. Prices, stock, variants and delivery fee are verified server-side.</p>
         </div>
-        <aside className="checkout-summary"><div className="summary-top"><span>Order estimate</span><strong>{draft.display_items?.length || 0} items</strong></div><div className="summary-items">{draft.display_items?.map((item: any, index: number) => <div className="summary-item" key={`${item.product_id}-${index}`}><img className="item-img" src={item.img || '/logo.png'} alt="" /><div><strong>{item.title}</strong><span>Qty {item.quantity || 1}{item.color_name ? ` · ${item.color_name}` : ''}{item.size_name ? ` · ${item.size_name}` : ''}</span></div><b>{formatMoney(Number(item.price || 0) * Number(item.quantity || 1))}</b></div>)}</div><div className="summary-total"><div><span>Estimated subtotal</span><b>{formatMoney(estimateSubtotal)}</b></div><div><span>Delivery</span><b>Server calculated</b></div><div className="total-line"><span>Final total</span><strong>Confirmed after verification</strong></div></div><p className="secure-note">No payment collected now · USD base pricing</p></aside>
+        <aside className="checkout-summary"><div className="summary-top"><span>Live order total</span><strong>{draft.display_items?.length || 0} items</strong></div><div className="summary-items">{draft.display_items?.map((item: any, index: number) => <div className="summary-item" key={`${item.product_id}-${index}`}><img className="item-img" src={item.img || '/logo.png'} alt="" /><div><strong>{item.title}</strong><span>Qty {item.quantity || 1}{item.color_name ? ` · ${item.color_name}` : ''}{item.size_name ? ` · ${item.size_name}` : ''}</span></div><b>{formatMoney(Number(item.price || 0) * Number(item.quantity || 1))}</b></div>)}</div><div className="summary-total"><div><span>Verified subtotal</span><b>{quote ? formatMoney(quote.subtotal) : formatMoney(estimateSubtotal)}</b></div><div><span>Delivery fee</span><b>{quote?.quote?.delivery_fee == null ? (quoteLoading ? 'Calculating…' : '—') : formatMoney(quote.quote.delivery_fee)}</b></div><div className="total-line"><span>Final USD total</span><strong>{quote?.quote?.delivery_fee == null ? '—' : formatMoney(Number(quote.subtotal) + Number(quote.quote.delivery_fee))}</strong></div></div>{quote?.quote && <p className="delivery-estimate">Live match: {quote.quote.country_name} · {quote.quote.city || address.city} · {quote.quote.estimated_days_min}–{quote.quote.estimated_days_max} days</p>}<p className="secure-note">Live database calculation · No payment collected now</p></aside>
       </form>}
     </div></main>
   </>;
