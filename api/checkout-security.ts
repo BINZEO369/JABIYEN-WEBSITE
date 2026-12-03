@@ -8,7 +8,7 @@ export async function getVerifiedCheckoutContext(req: any, db: any) {
   if (!auth.ok) return { ok: false as const, status: auth.status, error: auth.error };
   if (!auth.user.email_verified_at || auth.user.account_status !== 'active') return { ok: false as const, status: 403, error: 'A verified active account is required for checkout.' };
   const { data: addresses, error } = await db.from('user_addresses')
-    .select('id,user_id,address_type,full_name,phone_number,country,country_code,state_province,city,street_address,apartment_suite,postal_code,is_default')
+    .select('id,user_id,address_type,full_name,phone_number,country,state_province,city,street_address,apartment_suite,postal_code,is_default')
     .eq('user_id', auth.user.id)
     .order('is_default', { ascending: false })
     .order('created_at', { ascending: false })
