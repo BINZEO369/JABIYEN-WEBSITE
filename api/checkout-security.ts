@@ -3,18 +3,26 @@ import { requireUser } from './account';
 const clean = (value: unknown) => String(value || '').trim();
 const validDeliveryTypes = new Set(['Standard', 'Express']);
 
+const profileContact = (user: any) => ({
+  name: [clean(user?.first_name), clean(user?.last_name)].filter(Boolean).join(' '),
+  phone: clean(user?.phone_number),
+});
+
+const hasValidProfileContact = (contact: { name: string; phone: string }) =>
+  contact.name.length >= 2 && contact.name.length <= 120 && contact.phone.length >= 8 && contact.phone.length <= 24;
+
 export async function getVerifiedCheckoutContext(req: any, db: any) {
   const auth = await requireUser(req);
   if (!auth.ok) return { ok: false as const, status: auth.status, error: auth.error };
   if (!auth.user.email_verified_at || auth.user.account_status !== 'active') return { ok: false as const, status: 403, error: 'A verified active account is required for checkout.' };
   const { data: addresses, error } = await db.from('user_addresses')
-    .select('id,user_id,address_type,full_name,phone_number,country,state_province,city,street_address,apartment_suite,postal_code,is_default')
+    .select('id,user_id,address_type,country,state_province,city,street_address,apartment_suite,postal_code,is_default')
     .eq('user_id', auth.user.id)
     .order('is_default', { ascending: false })
     .order('created_at', { ascending: false })
     .limit(10);
   if (error) throw error;
-  return { ok: true as const, user: auth.user, addresses: addresses || [] };
+  return { ok: true as const, user: auth.user, contact: profileContact(auth.user), addresses: addresses || [] };
 }
 
 export async function getVerifiedCheckoutQuote(req: any, db: any) {
@@ -36,6 +44,11 @@ export async function getVerifiedCheckoutQuote(req: any, db: any) {
   if (addressError) throw addressError;
   if (!address) return { ok: false as const, status: 409, code: 'ADDRESS_REQUIRED', error: 'Please select a saved delivery address from your account.' };
 
+  const contact = profileContact(auth.user);
+  if (!hasValidProfileContact(contact)) {
+    return { ok: false as const, status: 409, code: 'INCOMPLETE_ACCOUNT_PROFILE', error: 'Please add your full name and phone number to your Account profile before checkout.' };
+  }
+
   let countryCode = clean(address.country_code).toUpperCase();
   if (!countryCode) {
     const { data: country, error: countryError } = await db.from('countries').select('country_code').eq('is_active', true).ilike('country_name', clean(address.country)).maybeSingle();
@@ -45,8 +58,8 @@ export async function getVerifiedCheckoutQuote(req: any, db: any) {
   const city = clean(address.city);
   const state = clean(address.state_province);
   const postalCode = clean(address.postal_code);
-  if (!/^[A-Z]{2}$/.test(countryCode) || !city || !clean(address.street_address) || !clean(address.full_name) || !clean(address.phone_number)) {
-    return { ok: false as const, status: 409, code: 'INCOMPLETE_ACCOUNT_ADDRESS', error: 'Please complete your name, phone, country, city and street address in Account.' };
+  if (!/^[A-Z]{2}$/.test(countryCode) || !city || !clean(address.street_address)) {
+    return { ok: false as const, status: 409, code: 'INCOMPLETE_ACCOUNT_ADDRESS', error: 'Please complete the country, city and street address in Account.' };
   }
 
   const pricedItems = await Promise.all(items.map(async (rawItem: any) => {
@@ -94,5 +107,5 @@ export async function getVerifiedCheckoutQuote(req: any, db: any) {
     return { ok: false as const, status: 409, code: 'ADDRESS_NOT_MATCHED', error: 'We could not match this address to a delivery area. Please make the country, city and postal code more specific in your Account.' };
   }
 
-  return { ok: true as const, user: auth.user, address, items, deliveryType, subtotal, quote: shipping.quote };
+  return { ok: true as const, user: auth.user, contact, address, items, deliveryType, subtotal, quote: shipping.quote };
 }

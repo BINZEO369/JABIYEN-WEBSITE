@@ -8,7 +8,7 @@ router.get('/api/checkout/context', async (req, res) => {
   try {
     const result = await getVerifiedCheckoutContext(req, db);
     if (!result.ok) return res.status(result.status).json({ success: false, error: result.error });
-    return res.status(200).json({ success: true, data: { addresses: result.addresses } });
+    return res.status(200).json({ success: true, data: { addresses: result.addresses, contact: result.contact } });
   } catch (error: any) {
     console.error('[JABIYEN_CHECKOUT_CONTEXT]', error?.message || 'unknown');
     return res.status(503).json({ success: false, error: 'Checkout context is temporarily unavailable.' });

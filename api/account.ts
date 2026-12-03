@@ -10,6 +10,9 @@ const send = (res: ResponseLike, status: number, body: unknown) => { res.status(
 const id = (value: unknown) => String(value || '').trim();
 const safeUser = (user: any) => user ? { id: user.id, email: user.email, phone: user.phone_number, created_at: user.account_created_at, first_name: user.first_name, last_name: user.last_name } : null;
 
+const addressFields = ['address_type', 'country', 'state_province', 'city', 'street_address', 'apartment_suite', 'postal_code', 'is_default'];
+const addressChanges = (body: any): Record<string, any> => Object.fromEntries(addressFields.filter((field) => body?.[field] !== undefined).map((field) => [field, field === 'is_default' ? body[field] === true : id(body[field]) || null]));
+
 const hashPassword = (password: string) => {
   const salt = randomBytes(16).toString('hex');
   return `scrypt$${salt}$${scryptSync(password, salt, 64).toString('hex')}`;
@@ -58,20 +61,6 @@ export async function requireUser(req: RequestLike) {
   if (userError || !user) return { ok: false as const, status: 401, error: 'Account not found' };
   return { ok: true as const, user, token, session };
 }
-
-const tableFor = (path: string) => ({
-  preferences: 'user_preferences',
-  sizes: 'user_sizes',
-  'favorite-brands': 'user_favorite_brands',
-  wishlists: 'user_wishlist',
-  sessions: 'user_sessions',
-  notifications: 'user_notifications',
-  'notification-preferences': 'user_notification_preferences',
-  'social-accounts': 'user_social_accounts',
-  verifications: 'user_verifications',
-  'login-history': 'user_login_history',
-  settings: 'user_account_settings',
-} as Record<string, string>)[path];
 
 export async function handleAccountRequest(req: RequestLike, res: ResponseLike, path: string): Promise<boolean> {
   if (req.method === 'GET' && path === 'auth/session') {
@@ -181,7 +170,6 @@ export async function handleAccountRequest(req: RequestLike, res: ResponseLike, 
     if (error) throw error;
     await Promise.all([
       db.from('user_profiles').insert({ user_id: user.id }),
-      db.from('user_preferences').insert({ user_id: user.id }),
       db.from('user_notification_preferences').insert({ user_id: user.id }),
       db.from('user_account_settings').insert({ user_id: user.id, country_code: country.country_code, preferred_language: country.language_code, preferred_currency: country.currency_code, timezone: country.timezone }),
       db.from('user_wishlist').insert({ user_id: user.id, wishlist_name: 'My Wishlist' }),
@@ -232,13 +220,10 @@ export async function handleAccountRequest(req: RequestLike, res: ResponseLike, 
   const resourceId = parts[1];
 
   if (req.method === 'GET' && rest === '') {
-    const [user, profile, addresses, preferences, sizes, brands, wishlists, sessions, notifications, notificationPreferences, socialAccounts, verifications, loginHistory, settings] = await Promise.all([
+    const [user, profile, addresses, wishlists, sessions, notifications, notificationPreferences, socialAccounts, verifications, loginHistory, settings] = await Promise.all([
       db.from('users').select('id,first_name,last_name,email,phone_number,country_code,email_verified_at,phone_verified_at,account_status,account_created_at,last_login_at').eq('id', userId).maybeSingle(),
       db.from('user_profiles').select('*').eq('user_id', userId).maybeSingle(),
       db.from('user_addresses').select('*').eq('user_id', userId).order('is_default', { ascending: false }).order('created_at', { ascending: false }),
-      db.from('user_preferences').select('*').eq('user_id', userId).maybeSingle(),
-      db.from('user_sizes').select('*').eq('user_id', userId).order('created_at'),
-      db.from('user_favorite_brands').select('*').eq('user_id', userId).order('brand_name'),
       db.from('user_wishlist').select('*,user_wishlist_items(*)').eq('user_id', userId).order('created_at'),
       db.from('user_sessions').select('id,device_name,ip_address,browser_information,session_expires_at,last_activity_at,revoked_at,created_at').eq('user_id', userId).order('last_activity_at', { ascending: false }),
       db.from('user_notifications').select('id,notification_type,title,message,is_read,read_at,created_at').eq('user_id', userId).order('created_at', { ascending: false }).limit(50),
@@ -248,9 +233,9 @@ export async function handleAccountRequest(req: RequestLike, res: ResponseLike, 
       db.from('user_login_history').select('id,ip_address,device_name,browser_information,login_status,login_date').eq('user_id', userId).order('login_date', { ascending: false }).limit(50),
       db.from('user_account_settings').select('*').eq('user_id', userId).maybeSingle(),
     ]);
-    const failed = [user, profile, addresses, preferences, sizes, brands, wishlists, sessions, notifications, notificationPreferences, socialAccounts, verifications, loginHistory, settings].find((x: any) => x.error);
+    const failed = [user, profile, addresses, wishlists, sessions, notifications, notificationPreferences, socialAccounts, verifications, loginHistory, settings].find((x: any) => x.error);
     if (failed?.error) throw failed.error;
-    return send(res, 200, { success: true, data: { user: user.data, profile: profile.data, addresses: addresses.data || [], preferences: preferences.data, sizes: sizes.data || [], favorite_brands: brands.data || [], wishlists: wishlists.data || [], sessions: sessions.data || [], notifications: notifications.data || [], notification_preferences: notificationPreferences.data, social_accounts: socialAccounts.data || [], verifications: verifications.data || [], login_history: loginHistory.data || [], account_settings: settings.data } });
+    return send(res, 200, { success: true, data: { user: user.data, profile: profile.data, addresses: addresses.data || [], wishlists: wishlists.data || [], sessions: sessions.data || [], notifications: notifications.data || [], notification_preferences: notificationPreferences.data, social_accounts: socialAccounts.data || [], verifications: verifications.data || [], login_history: loginHistory.data || [], account_settings: settings.data } });
   }
 
   if (resource === 'profile' && ['GET', 'PATCH', 'PUT'].includes(req.method || '')) {
@@ -260,22 +245,28 @@ export async function handleAccountRequest(req: RequestLike, res: ResponseLike, 
 
   if (resource === 'addresses') {
     if (req.method === 'GET') { const { data, error } = await db.from('user_addresses').select('*').eq('user_id', userId).order('is_default', { ascending: false }).order('created_at', { ascending: false }); if (error) throw error; return send(res, 200, { success: true, data: data || [] }); }
-    if (req.method === 'POST') { const payload = { ...req.body, user_id: userId }; delete payload.id; const { data, error } = await db.from('user_addresses').insert(payload).select().single(); if (error) throw error; return send(res, 201, { success: true, data }); }
-    if (resourceId && req.method === 'PATCH') { const { user_id: _ignored, id: _id, ...changes } = req.body || {}; const { data, error } = await db.from('user_addresses').update(changes).eq('id', resourceId).eq('user_id', userId).select().single(); if (error) throw error; return send(res, 200, { success: true, data }); }
+    if (req.method === 'POST') {
+      const changes = addressChanges(req.body || {});
+      const payload: Record<string, any> = { ...changes, user_id: userId, address_type: id(req.body?.address_type) || 'shipping', is_default: req.body?.is_default === true };
+      if (!payload.country || !payload.city || !payload.street_address) return send(res, 422, { success: false, error: 'Country, city and street address are required.' });
+      const { count, error: countError } = await db.from('user_addresses').select('id', { count: 'exact', head: true }).eq('user_id', userId);
+      if (countError) throw countError;
+      if ((count || 0) >= 2) return send(res, 409, { success: false, code: 'ADDRESS_LIMIT_REACHED', error: 'You can save up to 2 delivery addresses. Remove one before adding another.' });
+      const { data, error } = await db.from('user_addresses').insert(payload).select().single();
+      if (error) {
+        if (String(error.message || '').includes('USER_ADDRESS_LIMIT_REACHED')) return send(res, 409, { success: false, code: 'ADDRESS_LIMIT_REACHED', error: 'You can save up to 2 delivery addresses. Remove one before adding another.' });
+        throw error;
+      }
+      return send(res, 201, { success: true, data });
+    }
+    if (resourceId && req.method === 'PATCH') { const changes = addressChanges(req.body || {}); const { data, error } = await db.from('user_addresses').update(changes).eq('id', resourceId).eq('user_id', userId).select().single(); if (error) throw error; return send(res, 200, { success: true, data }); }
     if (resourceId && req.method === 'DELETE') { const { error } = await db.from('user_addresses').delete().eq('id', resourceId).eq('user_id', userId); if (error) throw error; return send(res, 200, { success: true }); }
   }
 
-  if (resource === 'preferences' || resource === 'notification-preferences' || resource === 'settings') {
-    const table = resource === 'preferences' ? 'user_preferences' : resource === 'notification-preferences' ? 'user_notification_preferences' : 'user_account_settings';
+  if (resource === 'notification-preferences' || resource === 'settings') {
+    const table = resource === 'notification-preferences' ? 'user_notification_preferences' : 'user_account_settings';
     if (req.method === 'GET') { const { data, error } = await db.from(table).select('*').eq('user_id', userId).maybeSingle(); if (error) throw error; return send(res, 200, { success: true, data }); }
     if (req.method === 'PATCH' || req.method === 'PUT') { const { data, error } = await db.from(table).upsert({ ...req.body, user_id: userId }, { onConflict: 'user_id' }).select().single(); if (error) throw error; return send(res, 200, { success: true, data }); }
-  }
-
-  if (resource === 'sizes' || resource === 'favorite-brands') {
-    const table = resource === 'sizes' ? 'user_sizes' : 'user_favorite_brands';
-    if (req.method === 'GET') { const { data, error } = await db.from(table).select('*').eq('user_id', userId).order('created_at'); if (error) throw error; return send(res, 200, { success: true, data: data || [] }); }
-    if (req.method === 'POST') { const { data, error } = await db.from(table).insert({ ...req.body, user_id: userId }).select().single(); if (error) throw error; return send(res, 201, { success: true, data }); }
-    if (resourceId && req.method === 'DELETE') { const { error } = await db.from(table).delete().eq('id', resourceId).eq('user_id', userId); if (error) throw error; return send(res, 200, { success: true }); }
   }
 
   if (resource === 'wishlists') {

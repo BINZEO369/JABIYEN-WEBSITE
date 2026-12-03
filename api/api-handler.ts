@@ -54,7 +54,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     if (req.method === 'GET' && path === 'checkout/context') {
       const result = await getVerifiedCheckoutContext(req, db);
       if (!result.ok) return json(res, result.status, { success: false, error: result.error });
-      return json(res, 200, { success: true, data: { addresses: result.addresses } });
+      return json(res, 200, { success: true, data: { addresses: result.addresses, contact: result.contact } });
     }
     if (req.method === 'POST' && path === 'checkout/quote') {
       const result = await getVerifiedCheckoutQuote(req, db);
@@ -127,7 +127,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
           { method: 'GET/POST/PATCH/DELETE', path: '/api/account/addresses', description: 'Manage customer delivery addresses' },
           { method: 'GET/PATCH', path: '/api/account/profile', description: 'Manage customer profile details' },
           { method: 'GET/PATCH', path: '/api/account/settings', description: 'Manage language, currency and timezone' },
-          { method: 'GET/POST/PATCH/DELETE', path: '/api/account/*', description: 'Manage authenticated customer preferences, sizes, brands, wishlist, sessions, notifications, social accounts, verifications and login history' },
+          { method: 'GET/POST/PATCH/DELETE', path: '/api/account/*', description: 'Manage authenticated customer wishlists, sessions, notifications, connected accounts, verifications and login history' },
         ],
       });
     }

@@ -14,6 +14,7 @@ export default function CheckoutPage() {
   const { formatMoney } = useCurrency();
   const { user, token, loading: authLoading } = useAuth();
   const [addresses, setAddresses] = useState<any[]>([]);
+  const [contact, setContact] = useState({ name: '', phone: '' });
   const [addressId, setAddressId] = useState('');
   const [deliveryType, setDeliveryType] = useState<'Standard' | 'Express'>('Standard');
   const [accountLoading, setAccountLoading] = useState(true);
@@ -28,10 +29,11 @@ export default function CheckoutPage() {
   useEffect(() => {
     if (!token) return;
     setAccountLoading(true);
-    checkoutRequest<{ data: { addresses: any[] } }>('checkout/context', {}, token)
+    checkoutRequest<{ data: { addresses: any[]; contact: { name: string; phone: string } } }>('checkout/context', {}, token)
       .then((result) => {
         const saved = result.data.addresses || [];
         setAddresses(saved);
+        setContact(result.data.contact || { name: '', phone: '' });
         setAddressId(String(saved.find((item: any) => item.is_default)?.id || saved[0]?.id || ''));
       })
       .catch((err: any) => setError(err.message || 'Your account could not be loaded.'))
@@ -40,6 +42,7 @@ export default function CheckoutPage() {
 
   const subtotal = useMemo(() => cart.reduce((sum, item: any) => sum + Number(item.price || 0) * Number(item.quantity || 1), 0), [cart]);
   const selectedAddress = addresses.find((item) => String(item.id) === String(addressId));
+  const profileContactComplete = contact.name.trim().length >= 2 && contact.name.trim().length <= 120 && contact.phone.trim().length >= 8 && contact.phone.trim().length <= 24;
 
   useEffect(() => {
     if (!token || !selectedAddress || !cart.length) { setQuote(null); return; }
@@ -79,12 +82,13 @@ export default function CheckoutPage() {
     <main className="checkout-page">
       <div className="checkout-shell">
         <header className="checkout-header"><Link href="/" className="checkout-brand"><img src="/logo.png" alt="JABIYEN" /><span>JABIYEN</span></Link><div className="checkout-steps"><span className="is-current">01 Address</span><i /><span>02 Confirm</span></div></header>
-        <div className="checkout-heading"><p className="eyebrow">Verified account checkout</p><h1>Review your delivery.</h1><p>Your order will use the verified contact details and saved address from your JABIYEN account. Checkout never accepts or stores replacement customer details.</p></div>
+        <div className="checkout-heading"><p className="eyebrow">Verified account checkout</p><h1>Review your delivery.</h1><p>Your order uses the name and phone number in your profile plus the saved delivery address. You only need to enter an address once.</p></div>
         {!cart.length ? <section className="checkout-empty"><div className="empty-mark">—</div><h2>Your shopping bag is empty</h2><p>Explore the collection and add something you love.</p><Link href="/" className="checkout-button">Explore collection</Link></section> :
           <form onSubmit={submit} className="checkout-grid">
             <div className="checkout-main">
               <section className="checkout-card"><div className="card-heading"><span className="card-number">01</span><div><h2>Saved delivery address</h2><p>Choose an address already saved in your account.</p></div></div>
-                {addresses.length ? <div className="saved-addresses">{addresses.map((item) => <label key={item.id} className={`saved-address ${String(item.id) === String(addressId) ? 'selected' : ''}`}><input type="radio" name="address" value={item.id} checked={String(item.id) === String(addressId)} onChange={() => setAddressId(String(item.id))} /><span><strong>{item.full_name || 'Saved address'} {item.is_default && <em>Default</em>}</strong><small>{[item.street_address, item.apartment_suite, item.city, item.state_province, item.country, item.postal_code].filter(Boolean).join(', ')}</small><small>{item.phone_number || 'Phone number not saved'}</small></span><b>✓</b></label>)}</div> : <div className="checkout-empty checkout-empty-inline"><h2>Add your delivery details in Account</h2><p>A complete name, phone, country, city and street address are required before an order can be placed.</p><Link href="/account" className="checkout-button">Open account</Link></div>}
+                <div className="checkout-security-note"><strong>Recipient from your profile</strong><span>{contact.name || 'Name missing from profile'} · {contact.phone || 'Phone missing from profile'}</span>{!profileContactComplete && <Link href="/account" className="account-checkout-link">Add your name and phone in Account →</Link>}</div>
+                {addresses.length ? <div className="saved-addresses">{addresses.map((item) => <label key={item.id} className={`saved-address ${String(item.id) === String(addressId) ? 'selected' : ''}`}><input type="radio" name="address" value={item.id} checked={String(item.id) === String(addressId)} onChange={() => setAddressId(String(item.id))} /><span><strong>Delivery address {item.is_default && <em>Default</em>}</strong><small>{[item.street_address, item.apartment_suite, item.city, item.state_province, item.country, item.postal_code].filter(Boolean).join(', ')}</small></span><b>✓</b></label>)}</div> : <div className="checkout-empty checkout-empty-inline"><h2>Add a delivery address in Account</h2><p>Save your country, city and street address. The recipient name and phone number will come from your profile.</p><Link href="/account" className="checkout-button">Open account</Link></div>}
                 {addresses.length > 0 && <Link href="/account" className="account-checkout-link">Manage saved address in Account →</Link>}
               </section>
               <section className="checkout-card"><div className="card-heading"><span className="card-number">02</span><div><h2>Delivery method</h2><p>Matched from the country and city delivery table.</p></div></div><div className="delivery-options"><label className={deliveryType === 'Standard' ? 'delivery-option selected' : 'delivery-option'}><input type="radio" name="delivery" value="Standard" checked={deliveryType === 'Standard'} onChange={() => setDeliveryType('Standard')} /><span><strong>Standard delivery</strong><small>{quote?.quote?.estimated_days_min ? `Estimated ${quote.quote.estimated_days_min}–${quote.quote.estimated_days_max} days` : 'Reliable delivery service'}</small></span><em>{quoteLoading ? 'Checking…' : quote?.quote?.delivery_fee == null ? 'Not matched' : formatMoney(quote.quote.delivery_fee)}</em></label><label className={deliveryType === 'Express' ? 'delivery-option selected' : 'delivery-option'}><input type="radio" name="delivery" value="Express" checked={deliveryType === 'Express'} onChange={() => setDeliveryType('Express')} /><span><strong>Express delivery</strong><small>{quote?.quote?.estimated_days_min ? `Estimated ${quote.quote.estimated_days_min}–${quote.quote.estimated_days_max} days` : 'For a faster arrival'}</small></span><em>{quoteLoading ? 'Checking…' : quote?.quote?.delivery_fee == null ? 'Not matched' : formatMoney(quote.quote.delivery_fee)}</em></label></div>{quote?.quote && <p className="delivery-estimate">Matched {quote.quote.country_name} · {quote.quote.city || selectedAddress?.city} · {quote.quote.currency}</p>}</section>
