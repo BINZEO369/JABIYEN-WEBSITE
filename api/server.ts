@@ -6,6 +6,7 @@ import contentRouter from './content';
 import footerHome from './footer-home';
 import healthRouter from './health';
 import shippingRouter from './shipping';
+import checkoutQuoteRouter from './checkout-quote';
 import ordersRouter from './orders';
 import { authenticateJabiyenAdmin, getJabiyenAdmin, getJabiyenAuthClient, getJabiyenDb } from './jabiyen-api';
 import { handleAccountRequest } from './account';
@@ -96,6 +97,7 @@ app.use(contentRouter);
 app.use(footerHome);
 app.use(healthRouter);
 app.use(shippingRouter);
+app.use(checkoutQuoteRouter);
 app.use(ordersRouter);
 
 app.use((_req, res) => {

@@ -38,6 +38,7 @@ declare
   v_phone text;
   v_email text;
   v_customer jsonb;
+  v_shipping_preview jsonb;
   v_result jsonb;
   v_order_number text;
   v_checkout_id uuid;
@@ -93,6 +94,22 @@ begin
      or nullif(btrim(coalesce(v_address->>'city', '')), '') is null
      or nullif(btrim(coalesce(v_address->>'street_address', '')), '') is null then
     return jsonb_build_object('ok', false, 'code', 'INCOMPLETE_ACCOUNT_ADDRESS', 'message', 'Please complete your name, phone, country, city and street address in your account.');
+  end if;
+
+  -- Match country/city/postal data before creating anything. The final order
+  -- RPC recalculates the fee from the authoritative USD subtotal again.
+  v_shipping_preview := public.get_jabiyen_shipping_quote(
+    v_country_code,
+    coalesce(v_address->>'state_province', ''),
+    coalesce(v_address->>'city', ''),
+    coalesce(v_address->>'postal_code', ''),
+    p_delivery_type,
+    0
+  );
+  if not coalesce((v_shipping_preview->>'ok')::boolean, false)
+     or coalesce((v_shipping_preview->'quote'->>'quote_required')::boolean, false)
+     or v_shipping_preview->'quote'->>'delivery_fee' is null then
+    return jsonb_build_object('ok', false, 'code', 'ADDRESS_NOT_MATCHED', 'message', 'We could not match this address to a delivery area. Please make the country, city and postal code more specific.');
   end if;
 
   v_customer := jsonb_build_object(

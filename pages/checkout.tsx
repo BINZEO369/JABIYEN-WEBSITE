@@ -17,6 +17,8 @@ export default function CheckoutPage() {
   const [addressId, setAddressId] = useState('');
   const [deliveryType, setDeliveryType] = useState<'Standard' | 'Express'>('Standard');
   const [accountLoading, setAccountLoading] = useState(true);
+  const [quote, setQuote] = useState<any>(null);
+  const [quoteLoading, setQuoteLoading] = useState(false);
   const [error, setError] = useState('');
 
   useEffect(() => {
@@ -39,11 +41,24 @@ export default function CheckoutPage() {
   const subtotal = useMemo(() => cart.reduce((sum, item: any) => sum + Number(item.price || 0) * Number(item.quantity || 1), 0), [cart]);
   const selectedAddress = addresses.find((item) => String(item.id) === String(addressId));
 
+  useEffect(() => {
+    if (!token || !selectedAddress || !cart.length) { setQuote(null); return; }
+    setQuote(null); setQuoteLoading(true); setError('');
+    accountRequest<any>('checkout/quote', {
+      method: 'POST',
+      body: JSON.stringify({ address_id: String(selectedAddress.id), delivery_type: deliveryType, items: cart.map((item: any) => ({ product_id: item.product_id, variant_id: item.variant_id || null, quantity: Number(item.quantity || 1) })) }),
+    }, token)
+      .then((result) => setQuote(result))
+      .catch((err: any) => setError(err.message || 'We could not match this address to a delivery area. Please make the city and postal code more specific in Account.'))
+      .finally(() => setQuoteLoading(false));
+  }, [token, selectedAddress, deliveryType, cart]);
+
   const submit = (event: any) => {
     event.preventDefault();
     setError('');
     if (!cart.length) return setError('Your shopping bag is empty.');
     if (!selectedAddress) return setError('Please select a complete saved delivery address from your account.');
+    if (!quote) return setError('Please complete the address so we can match a delivery fee.');
     try {
       sessionStorage.setItem(DRAFT, JSON.stringify({
         version: 2,
@@ -72,12 +87,12 @@ export default function CheckoutPage() {
                 {addresses.length ? <div className="saved-addresses">{addresses.map((item) => <label key={item.id} className={`saved-address ${String(item.id) === String(addressId) ? 'selected' : ''}`}><input type="radio" name="address" value={item.id} checked={String(item.id) === String(addressId)} onChange={() => setAddressId(String(item.id))} /><span><strong>{item.full_name || 'Saved address'} {item.is_default && <em>Default</em>}</strong><small>{[item.street_address, item.apartment_suite, item.city, item.state_province, item.country, item.postal_code].filter(Boolean).join(', ')}</small><small>{item.phone_number || 'Phone number not saved'}</small></span><b>✓</b></label>)}</div> : <div className="checkout-empty checkout-empty-inline"><h2>Add your delivery details in Account</h2><p>A complete name, phone, country, city and street address are required before an order can be placed.</p><Link href="/account" className="checkout-button">Open account</Link></div>}
                 {addresses.length > 0 && <Link href="/account" className="account-checkout-link">Manage saved address in Account →</Link>}
               </section>
-              <section className="checkout-card"><div className="card-heading"><span className="card-number">02</span><div><h2>Delivery method</h2><p>Delivery fee and final total are calculated again on the server.</p></div></div><div className="delivery-options"><label className={deliveryType === 'Standard' ? 'delivery-option selected' : 'delivery-option'}><input type="radio" name="delivery" value="Standard" checked={deliveryType === 'Standard'} onChange={() => setDeliveryType('Standard')} /><span><strong>Standard delivery</strong><small>Reliable delivery service</small></span><em>Calculated securely</em></label><label className={deliveryType === 'Express' ? 'delivery-option selected' : 'delivery-option'}><input type="radio" name="delivery" value="Express" checked={deliveryType === 'Express'} onChange={() => setDeliveryType('Express')} /><span><strong>Express delivery</strong><small>For a faster arrival</small></span><em>Calculated securely</em></label></div></section>
+              <section className="checkout-card"><div className="card-heading"><span className="card-number">02</span><div><h2>Delivery method</h2><p>Matched from the country and city delivery table.</p></div></div><div className="delivery-options"><label className={deliveryType === 'Standard' ? 'delivery-option selected' : 'delivery-option'}><input type="radio" name="delivery" value="Standard" checked={deliveryType === 'Standard'} onChange={() => setDeliveryType('Standard')} /><span><strong>Standard delivery</strong><small>{quote?.quote?.estimated_days_min ? `Estimated ${quote.quote.estimated_days_min}–${quote.quote.estimated_days_max} days` : 'Reliable delivery service'}</small></span><em>{quoteLoading ? 'Checking…' : quote?.quote?.delivery_fee == null ? 'Not matched' : formatMoney(quote.quote.delivery_fee)}</em></label><label className={deliveryType === 'Express' ? 'delivery-option selected' : 'delivery-option'}><input type="radio" name="delivery" value="Express" checked={deliveryType === 'Express'} onChange={() => setDeliveryType('Express')} /><span><strong>Express delivery</strong><small>{quote?.quote?.estimated_days_min ? `Estimated ${quote.quote.estimated_days_min}–${quote.quote.estimated_days_max} days` : 'For a faster arrival'}</small></span><em>{quoteLoading ? 'Checking…' : quote?.quote?.delivery_fee == null ? 'Not matched' : formatMoney(quote.quote.delivery_fee)}</em></label></div>{quote?.quote && <p className="delivery-estimate">Matched {quote.quote.country_name} · {quote.quote.city || selectedAddress?.city} · {quote.quote.currency}</p>}</section>
               <div className="checkout-security-note"><strong>Server-verified order</strong><span>Product variant, colour, size, stock, USD price, address ownership and delivery fee are rechecked before acceptance.</span></div>
               {error && <p className="checkout-error" role="alert">{error}</p>}
-              <button className="checkout-button checkout-submit" disabled={!addresses.length}>Continue to secure confirmation <span>→</span></button>
+              <button className="checkout-button checkout-submit" disabled={!addresses.length || quoteLoading || !quote}>Continue to secure confirmation <span>→</span></button>
             </div>
-            <aside className="checkout-summary"><div className="summary-top"><span>Order estimate</span><strong>{cart.length} {cart.length === 1 ? 'item' : 'items'}</strong></div><div className="summary-items">{cart.map((item: any, index: number) => <div className="summary-item" key={`${item.product_id}-${index}`}><img className="item-img" src={item.img || '/logo.png'} alt="" /><div><strong>{item.title}</strong><span>Qty {item.quantity || 1}{item.color_name ? ` · ${item.color_name}` : ''}{item.size_name ? ` · ${item.size_name}` : ''}</span></div><b>{formatMoney(Number(item.price || 0) * Number(item.quantity || 1))}</b></div>)}</div><div className="summary-total"><div><span>Estimated subtotal</span><b>{formatMoney(subtotal)}</b></div><div><span>Delivery</span><b>Calculated at confirmation</b></div><div className="total-line"><span>Final total</span><strong>Server calculated</strong></div></div><p className="secure-note">Secure account checkout · Cash on delivery</p></aside>
+            <aside className="checkout-summary"><div className="summary-top"><span>Order estimate</span><strong>{cart.length} {cart.length === 1 ? 'item' : 'items'}</strong></div><div className="summary-items">{cart.map((item: any, index: number) => <div className="summary-item" key={`${item.product_id}-${index}`}><img className="item-img" src={item.img || '/logo.png'} alt="" /><div><strong>{item.title}</strong><span>Qty {item.quantity || 1}{item.color_name ? ` · ${item.color_name}` : ''}{item.size_name ? ` · ${item.size_name}` : ''}</span></div><b>{formatMoney(Number(item.price || 0) * Number(item.quantity || 1))}</b></div>)}</div><div className="summary-total"><div><span>Verified subtotal</span><b>{quote ? formatMoney(quote.subtotal) : formatMoney(subtotal)}</b></div><div><span>Delivery</span><b>{quote?.quote?.delivery_fee == null ? '—' : formatMoney(quote.quote.delivery_fee)}</b></div><div className="total-line"><span>Verified total</span><strong>{quote?.quote?.delivery_fee == null ? '—' : formatMoney(Number(quote.subtotal) + Number(quote.quote.delivery_fee))}</strong></div></div><p className="secure-note">Matched from database · USD base pricing</p></aside>
           </form>}
       </div>
     </main>
