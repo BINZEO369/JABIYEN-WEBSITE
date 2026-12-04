@@ -42,6 +42,20 @@ const orderMoney = (order: any) => {
   return `${checkout.currency || 'USD'} ${Number(checkout.total_amount).toFixed(2)}`;
 };
 
+// SVG Icons (City Black & White Vibe)
+const IconUser = () => <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>;
+const IconSettings = () => <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>;
+const IconLocation = () => <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path><circle cx="12" cy="10" r="3"></circle></svg>;
+const IconOrder = () => <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"></path><line x1="3" y1="6" x2="21" y2="6"></line><path d="M16 10a4 4 0 0 1-8 0"></path></svg>;
+const IconHeart = () => <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path></svg>;
+const IconBell = () => <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path><path d="M13.73 21a2 2 0 0 1-3.46 0"></path></svg>;
+const IconShield = () => <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg>;
+const IconChevron = ({ isOpen }: { isOpen: boolean }) => (
+  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ transform: isOpen ? 'rotate(90deg)' : 'rotate(0deg)', transition: 'transform 0.2s' }}>
+    <polyline points="9 18 15 12 9 6"></polyline>
+  </svg>
+);
+
 export default function AccountPage() {
   const router = useRouter();
   const { user, loading, signOut, token } = useAuth();
@@ -51,6 +65,10 @@ export default function AccountPage() {
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
+  
+  // UI State for Accordion
+  const [openSection, setOpenSection] = useState<string | null>('personal');
+
   const [profile, setProfile] = useState({ first_name: '', last_name: '', phone_number: '', country_code: '' });
   const [settings, setSettings] = useState({ country_code: 'BD', preferred_language: 'en', preferred_currency: 'USD', timezone: 'UTC' });
   const [address, setAddress] = useState({ address_type: 'shipping', country: 'Bangladesh', country_code: 'BD', state_province: '', city: '', street_address: '', apartment_suite: '', postal_code: '', is_default: false });
@@ -155,6 +173,10 @@ export default function AccountPage() {
     }
   };
 
+  const toggleSection = (section: string) => {
+    setOpenSection(openSection === section ? null : section);
+  };
+
   if (loading || !user) return <main className="account-loading"><div className="account-loader"><span /><span /><span /><p>{loading ? 'Preparing your account…' : 'Redirecting to sign in…'}</p></div></main>;
   if (dataLoading) return <main className="account-loading"><div className="account-loader"><span /><span /><span /><p>Loading your account securely…</p></div></main>;
 
@@ -179,7 +201,7 @@ export default function AccountPage() {
             <button className="sign-out-btn" onClick={() => { signOut(); router.replace('/sign-in'); }}>Sign out</button>
           </nav>
 
-          {/* Profile Header (Image -> Name -> Banner) */}
+          {/* Profile Header */}
           <header className="profile-header">
             <div className="avatar-container">
               {data.profile?.profile_picture ? (
@@ -191,294 +213,310 @@ export default function AccountPage() {
             <h1>{fullName}</h1>
             <p>{data.user?.email || 'Email not added'}</p>
             
-            <div className="profile-banner">
-              <div className="banner-icon">✦</div>
-              <div className="banner-text">
-                <strong>JABIYEN Member</strong>
-                <span>Manage your profile, preferences & addresses.</span>
-              </div>
+            {/* Banner Image */}
+            <div className="banner-wrapper">
+              <img src="/accountbanner.png" alt="Account Banner" className="account-banner-img" />
             </div>
           </header>
 
           {message && <div className="alert-message success">{message}</div>}
           {error && <div className="alert-message error">{error}</div>}
 
-          <div className="account-content">
+          <div className="account-menu">
             
-            {/* Personal Details */}
-            <section className="section-card">
-              <div className="section-heading">
-                <h2>Personal Details</h2>
-              </div>
-              <div className="form-grid">
-                <label>
-                  <span>First name</span>
-                  <input value={profile.first_name} onChange={(e) => setProfile({ ...profile, first_name: e.target.value })} placeholder="First name" />
-                </label>
-                <label>
-                  <span>Last name</span>
-                  <input value={profile.last_name} onChange={(e) => setProfile({ ...profile, last_name: e.target.value })} placeholder="Last name" />
-                </label>
-                <label className="full-width">
-                  <span>Email address</span>
-                  <input value={data.user?.email || ''} readOnly className="read-only" />
-                </label>
-                <label className="full-width">
-                  <span>Phone number</span>
-                  <input value={profile.phone_number} onChange={(e) => setProfile({ ...profile, phone_number: e.target.value })} placeholder="Phone number" />
-                </label>
-              </div>
-              <button className="btn-primary" disabled={busy} onClick={() => save('account', profile)}>Save profile</button>
-              
-              <div className="divider" />
-              
-              <h3 className="sub-heading">Additional Information</h3>
-              <div className="form-grid">
-                <label className="full-width">
-                  <span>Profile picture URL</span>
-                  <input value={data.profile?.profile_picture || ''} onChange={(e) => setData({ ...data, profile: { ...data.profile, profile_picture: e.target.value } })} placeholder="https://..." />
-                </label>
-                <label>
-                  <span>Gender</span>
-                  <input value={data.profile?.gender || ''} onChange={(e) => setData({ ...data, profile: { ...data.profile, gender: e.target.value } })} placeholder="Gender" />
-                </label>
-                <label>
-                  <span>Date of birth</span>
-                  <input type="date" value={data.profile?.date_of_birth || ''} onChange={(e) => setData({ ...data, profile: { ...data.profile, date_of_birth: e.target.value } })} />
-                </label>
-              </div>
-              <button className="btn-secondary" onClick={() => save('account/profile', data.profile || {})}>Save details</button>
-            </section>
-
-            {/* Account Preferences */}
-            <section className="section-card">
-              <div className="section-heading">
-                <h2>Account Preferences</h2>
-              </div>
-              <div className="form-grid">
-                <label className="full-width">
-                  <span>Country</span>
-                  <select value={settings.country_code} onChange={(e) => chooseCountry(e.target.value)}>
-                    {countries.map((country) => <option key={country.country_code} value={country.country_code}>{country.country_name || country.country_code}</option>)}
-                  </select>
-                </label>
-                <label className="full-width">
-                  <span>Currency</span>
-                  <select value={settings.preferred_currency} onChange={(e) => { const country = countries.find((item) => item.currency_code === e.target.value); if (country) chooseCountry(country.country_code); }}>
-                    {countries.filter((country, index, all) => all.findIndex((item) => item.currency_code === country.currency_code) === index).map((country) => (
-                      <option key={country.currency_code} value={country.currency_code}>{country.currency_symbol || ''} {country.currency_name || country.currency_code} ({country.currency_code})</option>
-                    ))}
-                  </select>
-                  <small className="field-hint">Automatically matched to your selected country · currently {selectedCurrency.currency_code}</small>
-                </label>
-                <label className="full-width">
-                  <span>Timezone</span>
-                  <input value={settings.timezone} onChange={(e) => setSettings({ ...settings, timezone: e.target.value })} />
-                </label>
-              </div>
-              <button className="btn-primary" onClick={() => save('account/settings', settings)}>Save preferences</button>
-              
-              <div className="divider" />
-              
-              <h3 className="sub-heading">Notifications</h3>
-              <div className="checkbox-group">
-                <label className="checkbox-label">
-                  <input type="checkbox" checked={data.notification_preferences?.email_enabled ?? true} onChange={(e) => save('account/notification-preferences', { ...data.notification_preferences, email_enabled: e.target.checked })} />
-                  <span>Email updates</span>
-                </label>
-                <label className="checkbox-label">
-                  <input type="checkbox" checked={data.notification_preferences?.promotional_enabled ?? false} onChange={(e) => save('account/notification-preferences', { ...data.notification_preferences, promotional_enabled: e.target.checked })} />
-                  <span>Collection and offer updates</span>
-                </label>
-              </div>
-            </section>
-
-            {/* Delivery Addresses */}
-            <section className="section-card">
-              <div className="section-heading">
-                <h2>Delivery Addresses</h2>
-                <span className="badge">{data.addresses.length} of 2 saved</span>
-              </div>
-              
-              <div className="address-list">
-                {data.addresses.length ? data.addresses.map((item) => (
-                  <div className="address-item" key={item.id}>
-                    <div className="address-icon">
-                      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path><circle cx="12" cy="10" r="3"></circle></svg>
-                    </div>
-                    <div className="address-info">
-                      <strong>
-                        {item.address_type === 'shipping' ? 'Delivery address' : item.address_type || 'Saved address'} 
-                        {item.is_default && <span className="tag">Default</span>}
-                      </strong>
-                      <p>{item.street_address}{item.apartment_suite ? `, ${item.apartment_suite}` : ''}</p>
-                      <p className="address-city">{item.city}, {item.country} {item.postal_code || ''}</p>
-                    </div>
-                    <button className="text-btn danger" onClick={() => remove(`account/addresses/${item.id}`)}>Remove</button>
-                  </div>
-                )) : (
-                  <p className="empty-state">No saved addresses yet.</p>
-                )}
-              </div>
-
-              {data.addresses.length < 2 ? (
-                <form onSubmit={addAddress} className="address-form">
-                  <h3 className="sub-heading">Add New Address</h3>
+            {/* 1. Personal Details */}
+            <div className="menu-section">
+              <button className={`menu-header ${openSection === 'personal' ? 'active' : ''}`} onClick={() => toggleSection('personal')}>
+                <div className="menu-title"><IconUser /> <span>Personal Details</span></div>
+                <IconChevron isOpen={openSection === 'personal'} />
+              </button>
+              {openSection === 'personal' && (
+                <div className="menu-content">
                   <div className="form-grid">
                     <label>
+                      <span>First name</span>
+                      <input value={profile.first_name} onChange={(e) => setProfile({ ...profile, first_name: e.target.value })} placeholder="First name" />
+                    </label>
+                    <label>
+                      <span>Last name</span>
+                      <input value={profile.last_name} onChange={(e) => setProfile({ ...profile, last_name: e.target.value })} placeholder="Last name" />
+                    </label>
+                    <label className="full-width">
+                      <span>Email address</span>
+                      <input value={data.user?.email || ''} readOnly className="read-only" />
+                    </label>
+                    <label className="full-width">
+                      <span>Phone number</span>
+                      <input value={profile.phone_number} onChange={(e) => setProfile({ ...profile, phone_number: e.target.value })} placeholder="Phone number" />
+                    </label>
+                  </div>
+                  <button className="btn-primary" disabled={busy} onClick={() => save('account', profile)}>Save profile</button>
+                  
+                  <div className="divider" />
+                  
+                  <h3 className="sub-heading">Additional Info</h3>
+                  <div className="form-grid">
+                    <label className="full-width">
+                      <span>Profile picture URL</span>
+                      <input value={data.profile?.profile_picture || ''} onChange={(e) => setData({ ...data, profile: { ...data.profile, profile_picture: e.target.value } })} placeholder="https://..." />
+                    </label>
+                    <label>
+                      <span>Gender</span>
+                      <input value={data.profile?.gender || ''} onChange={(e) => setData({ ...data, profile: { ...data.profile, gender: e.target.value } })} placeholder="Gender" />
+                    </label>
+                    <label>
+                      <span>Date of birth</span>
+                      <input type="date" value={data.profile?.date_of_birth || ''} onChange={(e) => setData({ ...data, profile: { ...data.profile, date_of_birth: e.target.value } })} />
+                    </label>
+                  </div>
+                  <button className="btn-secondary" onClick={() => save('account/profile', data.profile || {})}>Save details</button>
+                </div>
+              )}
+            </div>
+
+            {/* 2. Account Preferences */}
+            <div className="menu-section">
+              <button className={`menu-header ${openSection === 'preferences' ? 'active' : ''}`} onClick={() => toggleSection('preferences')}>
+                <div className="menu-title"><IconSettings /> <span>Account Preferences</span></div>
+                <IconChevron isOpen={openSection === 'preferences'} />
+              </button>
+              {openSection === 'preferences' && (
+                <div className="menu-content">
+                  <div className="form-grid">
+                    <label className="full-width">
                       <span>Country</span>
-                      <select required value={address.country_code} onChange={(e) => { const country = countries.find((item) => item.country_code === e.target.value); if (country) setAddress({ ...address, country_code: country.country_code, country: country.country_name || country.country_code }); }}>
+                      <select value={settings.country_code} onChange={(e) => chooseCountry(e.target.value)}>
                         {countries.map((country) => <option key={country.country_code} value={country.country_code}>{country.country_name || country.country_code}</option>)}
                       </select>
                     </label>
-                    <label>
-                      <span>City</span>
-                      <input required value={address.city} onChange={(e) => setAddress({ ...address, city: e.target.value })} />
+                    <label className="full-width">
+                      <span>Currency</span>
+                      <select value={settings.preferred_currency} onChange={(e) => { const country = countries.find((item) => item.currency_code === e.target.value); if (country) chooseCountry(country.country_code); }}>
+                        {countries.filter((country, index, all) => all.findIndex((item) => item.currency_code === country.currency_code) === index).map((country) => (
+                          <option key={country.currency_code} value={country.currency_code}>{country.currency_symbol || ''} {country.currency_name || country.currency_code} ({country.currency_code})</option>
+                        ))}
+                      </select>
+                      <small className="field-hint">Currently {selectedCurrency.currency_code}</small>
                     </label>
                     <label className="full-width">
-                      <span>Street address</span>
-                      <input required value={address.street_address} onChange={(e) => setAddress({ ...address, street_address: e.target.value })} />
-                    </label>
-                    <label className="full-width">
-                      <span>Apartment / suite</span>
-                      <input value={address.apartment_suite} onChange={(e) => setAddress({ ...address, apartment_suite: e.target.value })} />
-                    </label>
-                    <label>
-                      <span>State / Province</span>
-                      <input value={address.state_province} onChange={(e) => setAddress({ ...address, state_province: e.target.value })} />
-                    </label>
-                    <label>
-                      <span>Postal code</span>
-                      <input value={address.postal_code} onChange={(e) => setAddress({ ...address, postal_code: e.target.value })} />
+                      <span>Timezone</span>
+                      <input value={settings.timezone} onChange={(e) => setSettings({ ...settings, timezone: e.target.value })} />
                     </label>
                   </div>
-                  <label className="checkbox-label mt-2">
-                    <input type="checkbox" checked={address.is_default} onChange={(e) => setAddress({ ...address, is_default: e.target.checked })} />
-                    <span>Make default address</span>
-                  </label>
-                  <button className="btn-secondary" disabled={busy}>Add address</button>
-                </form>
-              ) : (
-                <p className="field-hint mt-4">You’ve reached the 2-address limit. Remove a saved address to add a different one.</p>
+                  <button className="btn-primary" onClick={() => save('account/settings', settings)}>Save preferences</button>
+                  
+                  <div className="divider" />
+                  
+                  <h3 className="sub-heading">Notifications</h3>
+                  <div className="checkbox-group">
+                    <label className="checkbox-label">
+                      <input type="checkbox" checked={data.notification_preferences?.email_enabled ?? true} onChange={(e) => save('account/notification-preferences', { ...data.notification_preferences, email_enabled: e.target.checked })} />
+                      <span>Email updates</span>
+                    </label>
+                    <label className="checkbox-label">
+                      <input type="checkbox" checked={data.notification_preferences?.promotional_enabled ?? false} onChange={(e) => save('account/notification-preferences', { ...data.notification_preferences, promotional_enabled: e.target.checked })} />
+                      <span>Collection and offer updates</span>
+                    </label>
+                  </div>
+                </div>
               )}
-            </section>
-
-            {/* Order History */}
-            <section className="section-card">
-              <div className="section-heading">
-                <h2>Order History</h2>
-              </div>
-              {data.orders.length ? (
-                <div className="order-list">
-                  {data.orders.map((order) => (
-                    <div className="order-item" key={order.id}>
-                      <div className="order-header">
-                        <strong>#{order.order_number || order.id.slice(0, 8)}</strong>
-                        <span className="status-tag">{orderStatusLabel(order.status)}</span>
-                      </div>
-                      <p className="order-meta">
-                        Placed {orderDate(order.created_at)} {orderMoney(order) ? `· ${orderMoney(order)}` : ''} · {order.items.length} {order.items.length === 1 ? 'item' : 'items'}
-                      </p>
-                      {order.items.length > 0 && (
-                        <p className="order-items">
-                          {order.items.slice(0, 3).map((item: any) => `${item.product_name}${item.quantity > 1 ? ` × ${item.quantity}` : ''}`).join(' · ')}
-                          {order.items.length > 3 ? ` · +${order.items.length - 3} more` : ''}
-                        </p>
-                      )}
-                      {order.status_history.length > 0 && (
-                        <p className="order-meta">
-                          Latest: {orderStatusLabel(order.status_history[order.status_history.length - 1].to_status)} on {orderDate(order.status_history[order.status_history.length - 1].created_at)}
-                        </p>
-                      )}
-                    </div>
-                  ))}
-                </div>
-              ) : (
-                <p className="empty-state">You have not placed any orders yet.</p>
-              )}
-            </section>
-
-            {/* Wishlists & Notifications */}
-            <div className="split-grid">
-              <section className="section-card">
-                <div className="section-heading">
-                  <h2>Wishlists</h2>
-                </div>
-                <form onSubmit={createWishlist} className="inline-form">
-                  <input value={wishlistName} onChange={(e) => setWishlistName(e.target.value)} placeholder="Wishlist name" />
-                  <button className="btn-icon" type="submit">+</button>
-                </form>
-                {data.wishlists.length ? data.wishlists.map((list) => (
-                  <div className="list-item" key={list.id}>
-                    <div>
-                      <strong>{list.wishlist_name}</strong>
-                      <p>{list.user_wishlist_items?.length || 0} saved products</p>
-                    </div>
-                    <button className="text-btn danger" onClick={() => remove(`account/wishlists/${list.id}`)}>Remove</button>
-                  </div>
-                )) : <p className="empty-state">No wishlists created.</p>}
-              </section>
-
-              <section className="section-card">
-                <div className="section-heading">
-                  <h2>Notifications</h2>
-                </div>
-                {data.notifications.length ? data.notifications.map((item) => (
-                  <div className={`notification-item ${item.is_read ? '' : 'unread'}`} key={item.id}>
-                    <strong>{item.title}</strong>
-                    <p>{item.message}</p>
-                    {!item.is_read && <button className="text-btn" onClick={() => save(`account/notifications/${item.id}`, { is_read: true })}>Mark read</button>}
-                  </div>
-                )) : <p className="empty-state">No new notifications.</p>}
-              </section>
             </div>
 
-            {/* Security & Sessions */}
-            <section className="section-card">
-              <div className="section-heading">
-                <h2>Security & Sessions</h2>
-              </div>
-              <h3 className="sub-heading">Active Sessions</h3>
-              {data.sessions.length ? data.sessions.map((session) => (
-                <div className="list-item" key={session.id}>
-                  <div>
-                    <strong>{session.device_name || 'Browser session'}</strong>
-                    <p>{session.browser_information || 'Unknown browser'} · Last active {new Date(session.last_activity_at).toLocaleDateString()}</p>
+            {/* 3. Delivery Addresses */}
+            <div className="menu-section">
+              <button className={`menu-header ${openSection === 'addresses' ? 'active' : ''}`} onClick={() => toggleSection('addresses')}>
+                <div className="menu-title"><IconLocation /> <span>Delivery Addresses</span></div>
+                <IconChevron isOpen={openSection === 'addresses'} />
+              </button>
+              {openSection === 'addresses' && (
+                <div className="menu-content">
+                  <div className="section-sub-heading">
+                    <span>{data.addresses.length} of 2 saved</span>
                   </div>
-                  <button className="text-btn danger" onClick={() => remove(`account/sessions/${session.id}`)}>Revoke</button>
-                </div>
-              )) : <p className="empty-state">No active session records.</p>}
+                  
+                  <div className="address-list">
+                    {data.addresses.length ? data.addresses.map((item) => (
+                      <div className="address-item" key={item.id}>
+                        <div className="address-info">
+                          <strong>
+                            {item.address_type === 'shipping' ? 'Delivery address' : item.address_type || 'Saved address'} 
+                            {item.is_default && <span className="tag">Default</span>}
+                          </strong>
+                          <p>{item.street_address}{item.apartment_suite ? `, ${item.apartment_suite}` : ''}</p>
+                          <p className="address-city">{item.city}, {item.country} {item.postal_code || ''}</p>
+                        </div>
+                        <button className="text-btn danger" onClick={() => remove(`account/addresses/${item.id}`)}>Remove</button>
+                      </div>
+                    )) : (
+                      <p className="empty-state">No saved addresses yet.</p>
+                    )}
+                  </div>
 
-              <div className="divider" />
-
-              <h3 className="sub-heading">Login History</h3>
-              {data.login_history.slice(0, 5).map((entry) => (
-                <div className="history-row" key={entry.id}>
-                  <span>{entry.login_status}</span>
-                  <span className="history-date">{new Date(entry.login_date).toLocaleString()}</span>
+                  {data.addresses.length < 2 ? (
+                    <form onSubmit={addAddress} className="address-form">
+                      <h3 className="sub-heading">Add New Address</h3>
+                      <div className="form-grid">
+                        <label>
+                          <span>Country</span>
+                          <select required value={address.country_code} onChange={(e) => { const country = countries.find((item) => item.country_code === e.target.value); if (country) setAddress({ ...address, country_code: country.country_code, country: country.country_name || country.country_code }); }}>
+                            {countries.map((country) => <option key={country.country_code} value={country.country_code}>{country.country_name || country.country_code}</option>)}
+                          </select>
+                        </label>
+                        <label>
+                          <span>City</span>
+                          <input required value={address.city} onChange={(e) => setAddress({ ...address, city: e.target.value })} />
+                        </label>
+                        <label className="full-width">
+                          <span>Street address</span>
+                          <input required value={address.street_address} onChange={(e) => setAddress({ ...address, street_address: e.target.value })} />
+                        </label>
+                        <label className="full-width">
+                          <span>Apartment / suite</span>
+                          <input value={address.apartment_suite} onChange={(e) => setAddress({ ...address, apartment_suite: e.target.value })} />
+                        </label>
+                        <label>
+                          <span>State / Province</span>
+                          <input value={address.state_province} onChange={(e) => setAddress({ ...address, state_province: e.target.value })} />
+                        </label>
+                        <label>
+                          <span>Postal code</span>
+                          <input value={address.postal_code} onChange={(e) => setAddress({ ...address, postal_code: e.target.value })} />
+                        </label>
+                      </div>
+                      <label className="checkbox-label mt-2">
+                        <input type="checkbox" checked={address.is_default} onChange={(e) => setAddress({ ...address, is_default: e.target.checked })} />
+                        <span>Make default address</span>
+                      </label>
+                      <button className="btn-secondary" disabled={busy}>Add address</button>
+                    </form>
+                  ) : (
+                    <p className="field-hint mt-4">You’ve reached the 2-address limit. Remove a saved address to add a different one.</p>
+                  )}
                 </div>
-              ))}
-            </section>
+              )}
+            </div>
 
-            {/* Connected Accounts & Verification */}
-            <div className="split-grid">
-              <section className="section-card">
-                <div className="section-heading">
-                  <h2>Connected Accounts</h2>
+            {/* 4. Order History */}
+            <div className="menu-section">
+              <button className={`menu-header ${openSection === 'orders' ? 'active' : ''}`} onClick={() => toggleSection('orders')}>
+                <div className="menu-title"><IconOrder /> <span>Order History</span></div>
+                <IconChevron isOpen={openSection === 'orders'} />
+              </button>
+              {openSection === 'orders' && (
+                <div className="menu-content">
+                  {data.orders.length ? (
+                    <div className="order-list">
+                      {data.orders.map((order) => (
+                        <div className="order-item" key={order.id}>
+                          <div className="order-header">
+                            <strong>#{order.order_number || order.id.slice(0, 8)}</strong>
+                            <span className="status-tag">{orderStatusLabel(order.status)}</span>
+                          </div>
+                          <p className="order-meta">
+                            Placed {orderDate(order.created_at)} {orderMoney(order) ? `· ${orderMoney(order)}` : ''} · {order.items.length} {order.items.length === 1 ? 'item' : 'items'}
+                          </p>
+                          {order.items.length > 0 && (
+                            <p className="order-items">
+                              {order.items.slice(0, 3).map((item: any) => `${item.product_name}${item.quantity > 1 ? ` × ${item.quantity}` : ''}`).join(' · ')}
+                              {order.items.length > 3 ? ` · +${order.items.length - 3} more` : ''}
+                            </p>
+                          )}
+                          {order.status_history.length > 0 && (
+                            <p className="order-meta">
+                              Latest: {orderStatusLabel(order.status_history[order.status_history.length - 1].to_status)} on {orderDate(order.status_history[order.status_history.length - 1].created_at)}
+                            </p>
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                  ) : (
+                    <p className="empty-state">You have not placed any orders yet.</p>
+                  )}
                 </div>
-                {data.social_accounts.length ? data.social_accounts.map((item) => (
-                  <p className="simple-row" key={item.id}>{item.provider} · {item.provider_email || item.provider_user_id}</p>
-                )) : <p className="empty-state">No social accounts connected.</p>}
-              </section>
+              )}
+            </div>
 
-              <section className="section-card">
-                <div className="section-heading">
-                  <h2>Verification</h2>
+            {/* 5. Wishlists & Notifications */}
+            <div className="menu-section">
+              <button className={`menu-header ${openSection === 'wishlists' ? 'active' : ''}`} onClick={() => toggleSection('wishlists')}>
+                <div className="menu-title"><IconHeart /> <span>Wishlists & Saved Items</span></div>
+                <IconChevron isOpen={openSection === 'wishlists'} />
+              </button>
+              {openSection === 'wishlists' && (
+                <div className="menu-content">
+                  <form onSubmit={createWishlist} className="inline-form">
+                    <input value={wishlistName} onChange={(e) => setWishlistName(e.target.value)} placeholder="Wishlist name" />
+                    <button className="btn-icon" type="submit">+</button>
+                  </form>
+                  {data.wishlists.length ? data.wishlists.map((list) => (
+                    <div className="list-item" key={list.id}>
+                      <div>
+                        <strong>{list.wishlist_name}</strong>
+                        <p>{list.user_wishlist_items?.length || 0} saved products</p>
+                      </div>
+                      <button className="text-btn danger" onClick={() => remove(`account/wishlists/${list.id}`)}>Remove</button>
+                    </div>
+                  )) : <p className="empty-state">No wishlists created.</p>}
                 </div>
-                {data.verifications.length ? data.verifications.map((item) => (
-                  <p className="simple-row" key={item.id}>{item.verification_type} · {item.verification_date ? 'Verified' : 'Pending'}</p>
-                )) : <p className="empty-state">No verification records.</p>}
-              </section>
+              )}
+            </div>
+
+            {/* 6. Notifications */}
+            <div className="menu-section">
+              <button className={`menu-header ${openSection === 'notifications' ? 'active' : ''}`} onClick={() => toggleSection('notifications')}>
+                <div className="menu-title"><IconBell /> <span>Notifications</span></div>
+                <IconChevron isOpen={openSection === 'notifications'} />
+              </button>
+              {openSection === 'notifications' && (
+                <div className="menu-content">
+                  {data.notifications.length ? data.notifications.map((item) => (
+                    <div className={`notification-item ${item.is_read ? '' : 'unread'}`} key={item.id}>
+                      <strong>{item.title}</strong>
+                      <p>{item.message}</p>
+                      {!item.is_read && <button className="text-btn" onClick={() => save(`account/notifications/${item.id}`, { is_read: true })}>Mark read</button>}
+                    </div>
+                  )) : <p className="empty-state">No new notifications.</p>}
+                </div>
+              )}
+            </div>
+
+            {/* 7. Security */}
+            <div className="menu-section">
+              <button className={`menu-header ${openSection === 'security' ? 'active' : ''}`} onClick={() => toggleSection('security')}>
+                <div className="menu-title"><IconShield /> <span>Security & Sessions</span></div>
+                <IconChevron isOpen={openSection === 'security'} />
+              </button>
+              {openSection === 'security' && (
+                <div className="menu-content">
+                  <h3 className="sub-heading">Active Sessions</h3>
+                  {data.sessions.length ? data.sessions.map((session) => (
+                    <div className="list-item" key={session.id}>
+                      <div>
+                        <strong>{session.device_name || 'Browser session'}</strong>
+                        <p>{session.browser_information || 'Unknown browser'} · Last active {new Date(session.last_activity_at).toLocaleDateString()}</p>
+                      </div>
+                      <button className="text-btn danger" onClick={() => remove(`account/sessions/${session.id}`)}>Revoke</button>
+                    </div>
+                  )) : <p className="empty-state">No active session records.</p>}
+
+                  <div className="divider" />
+
+                  <h3 className="sub-heading">Login History</h3>
+                  {data.login_history.slice(0, 5).map((entry) => (
+                    <div className="history-row" key={entry.id}>
+                      <span>{entry.login_status}</span>
+                      <span className="history-date">{new Date(entry.login_date).toLocaleString()}</span>
+                    </div>
+                  ))}
+                  
+                  <div className="divider" />
+                  
+                  <h3 className="sub-heading">Connected Accounts</h3>
+                  {data.social_accounts.length ? data.social_accounts.map((item) => (
+                    <p className="simple-row" key={item.id}>{item.provider} · {item.provider_email || item.provider_user_id}</p>
+                  )) : <p className="empty-state">No social accounts connected.</p>}
+                </div>
+              )}
             </div>
 
           </div>
@@ -498,7 +536,7 @@ export default function AccountPage() {
 
         .account-container {
           width: 100%;
-          max-width: 680px; /* App-like centered width */
+          max-width: 580px; /* Mobile-app feel */
         }
 
         /* Top Nav */
@@ -553,7 +591,7 @@ export default function AccountPage() {
           flex-direction: column;
           align-items: center;
           text-align: center;
-          padding: 20px 0 40px;
+          padding: 10px 0 30px;
         }
 
         .avatar-container {
@@ -561,8 +599,8 @@ export default function AccountPage() {
         }
 
         .avatar {
-          width: 96px;
-          height: 96px;
+          width: 90px;
+          height: 90px;
           border-radius: 50%;
           object-fit: cover;
           background: #f0f0f0;
@@ -576,12 +614,12 @@ export default function AccountPage() {
           justify-content: center;
           color: #ffffff;
           background: #000000;
-          font-size: 32px;
+          font-size: 28px;
           font-weight: 600;
         }
 
         .profile-header h1 {
-          font-size: 26px;
+          font-size: 24px;
           font-weight: 600;
           margin: 0 0 6px;
           letter-spacing: -0.5px;
@@ -589,48 +627,24 @@ export default function AccountPage() {
 
         .profile-header p {
           margin: 0 0 20px;
-          font-size: 14px;
+          font-size: 13px;
           color: #666666;
         }
 
-        .profile-banner {
-          display: flex;
-          align-items: center;
-          gap: 16px;
+        /* Banner Image */
+        .banner-wrapper {
           width: 100%;
-          background: #ffffff;
-          border: 1px solid #eaeaea;
           border-radius: 16px;
-          padding: 16px 20px;
-          text-align: left;
+          overflow: hidden;
+          margin-top: 4px;
         }
 
-        .banner-icon {
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          width: 44px;
-          height: 44px;
-          border-radius: 12px;
-          background: #f5f5f5;
-          font-size: 20px;
-          color: #111;
-        }
-
-        .banner-text {
-          display: flex;
-          flex-direction: column;
-        }
-
-        .banner-text strong {
-          font-size: 14px;
-          color: #111;
-        }
-
-        .banner-text span {
-          font-size: 12px;
-          color: #888;
-          margin-top: 2px;
+        .account-banner-img {
+          width: 100%;
+          height: auto;
+          display: block;
+          object-fit: cover;
+          border-radius: 16px;
         }
 
         /* Alert Messages */
@@ -645,45 +659,53 @@ export default function AccountPage() {
         .alert-message.success { background: #ecfdf5; color: #065f46; border: 1px solid #a7f3d0; }
         .alert-message.error { background: #fef2f2; color: #991b1b; border: 1px solid #fecaca; }
 
-        /* Section Cards */
-        .account-content {
+        /* Menu Sections (Accordion) */
+        .account-menu {
           display: flex;
           flex-direction: column;
-          gap: 24px;
+          gap: 12px;
         }
 
-        .section-card {
+        .menu-section {
           background: #ffffff;
           border: 1px solid #eaeaea;
-          border-radius: 20px;
-          padding: 24px;
+          border-radius: 16px;
+          overflow: hidden;
+          transition: box-shadow 0.2s;
+        }
+        
+        .menu-section:hover {
+          box-shadow: 0 4px 12px rgba(0,0,0,0.02);
         }
 
-        .section-heading {
+        .menu-header {
           display: flex;
           align-items: center;
           justify-content: space-between;
-          margin-bottom: 20px;
+          width: 100%;
+          padding: 18px 20px;
+          background: transparent;
+          border: none;
+          cursor: pointer;
+          text-align: left;
         }
 
-        .section-heading h2 {
-          font-size: 18px;
-          font-weight: 600;
-          margin: 0;
-          letter-spacing: -0.3px;
-        }
-
-        .sub-heading {
-          font-size: 14px;
+        .menu-title {
+          display: flex;
+          align-items: center;
+          gap: 14px;
+          font-size: 15px;
           font-weight: 600;
           color: #111;
-          margin: 20px 0 12px;
         }
 
-        .divider {
-          height: 1px;
-          background: #eaeaea;
-          margin: 24px 0;
+        .menu-title svg {
+          color: #111;
+        }
+
+        .menu-content {
+          padding: 0 20px 20px;
+          border-top: 1px solid #f5f5f5;
         }
 
         /* Forms */
@@ -692,6 +714,7 @@ export default function AccountPage() {
           grid-template-columns: 1fr 1fr;
           gap: 16px;
           margin-bottom: 20px;
+          margin-top: 16px;
         }
 
         .full-width {
@@ -788,6 +811,7 @@ export default function AccountPage() {
           border: none;
           font-size: 20px;
           cursor: pointer;
+          flex-shrink: 0;
         }
 
         .text-btn {
@@ -799,6 +823,7 @@ export default function AccountPage() {
           text-decoration: underline;
           cursor: pointer;
           padding: 0;
+          white-space: nowrap;
         }
         .text-btn.danger { color: #d32f2f; }
 
@@ -807,6 +832,7 @@ export default function AccountPage() {
           display: flex;
           flex-direction: column;
           gap: 12px;
+          margin-top: 12px;
         }
         .checkbox-label {
           display: flex;
@@ -823,13 +849,11 @@ export default function AccountPage() {
         }
 
         /* Addresses */
-        .badge {
-          font-size: 11px;
-          font-weight: 600;
-          background: #f0f0f0;
-          color: #555;
-          padding: 4px 10px;
-          border-radius: 12px;
+        .section-sub-heading {
+          font-size: 12px;
+          color: #888;
+          margin: 16px 0;
+          font-weight: 500;
         }
 
         .address-list {
@@ -841,20 +865,13 @@ export default function AccountPage() {
 
         .address-item {
           display: flex;
-          gap: 16px;
+          flex-direction: column;
+          gap: 12px;
           padding: 16px;
           border: 1px solid #eaeaea;
           border-radius: 12px;
           background: #fafafa;
-        }
-
-        .address-icon {
-          color: #111;
-          margin-top: 2px;
-        }
-
-        .address-info {
-          flex: 1;
+          position: relative;
         }
 
         .address-info strong {
@@ -877,6 +894,11 @@ export default function AccountPage() {
           color: #444 !important;
         }
 
+        .address-item .text-btn {
+          align-self: flex-start;
+          margin-top: 4px;
+        }
+
         .tag {
           font-size: 9px;
           font-weight: 700;
@@ -892,6 +914,7 @@ export default function AccountPage() {
           display: flex;
           flex-direction: column;
           gap: 16px;
+          margin-top: 16px;
         }
 
         .order-item {
@@ -948,6 +971,7 @@ export default function AccountPage() {
         .inline-form {
           display: flex;
           gap: 8px;
+          margin-top: 16px;
           margin-bottom: 16px;
         }
         .inline-form input { flex: 1; }
@@ -956,7 +980,7 @@ export default function AccountPage() {
         .notification-item {
           padding: 12px;
           border-radius: 10px;
-          margin-bottom: 8px;
+          margin-top: 12px;
           background: #fafafa;
         }
         .notification-item.unread {
@@ -994,19 +1018,23 @@ export default function AccountPage() {
           padding: 10px 0;
         }
 
-        /* Grids for smaller sections */
-        .split-grid {
-          display: grid;
-          grid-template-columns: 1fr 1fr;
-          gap: 24px;
+        .divider {
+          height: 1px;
+          background: #eaeaea;
+          margin: 20px 0;
+        }
+
+        .sub-heading {
+          font-size: 14px;
+          font-weight: 600;
+          color: #111;
+          margin: 0 0 12px;
         }
 
         @media (max-width: 600px) {
           .form-grid { grid-template-columns: 1fr; }
-          .split-grid { grid-template-columns: 1fr; }
-          .top-nav { padding: 16px 0; }
-          .profile-header { padding: 10px 0 30px; }
-          .section-card { padding: 20px 16px; }
+          .menu-header { padding: 16px; }
+          .menu-content { padding: 0 16px 16px; }
         }
 
         /* Loading Screen */
