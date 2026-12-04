@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { randomUUID, randomBytes, createHash, createHmac } from 'node:crypto';
+import { randomUUID, createHash, createHmac } from 'node:crypto';
 import { db } from './db';
 import { config } from './config';
 import { requireUser } from './account';
@@ -10,6 +10,9 @@ const requestFingerprint = (req: any) =>
   createHmac('sha256', config.supabaseServiceKey || config.supabaseAnonKey || 'jabiyen')
     .update(req.headers['x-forwarded-for'] || req.socket?.remoteAddress || 'unknown')
     .digest('hex');
+const orderServiceError = (error: any) => /function .*create_jabiyen_account_cod_order.*does not exist|could not find the function|schema cache/i.test(String(error?.message || ''))
+  ? 'Secure checkout is not fully deployed yet. Please ask the JABIYEN administrator to apply the latest database migrations.'
+  : 'JABIYEN service is temporarily unavailable.';
 
 router.post('/api/orders', async (req, res) => {
   try {
@@ -20,7 +23,8 @@ router.post('/api/orders', async (req, res) => {
     if (!Array.isArray(body.items) || !body.items.length || body.items.length > 20 || !body.address_id || !['Standard', 'Express'].includes(body.delivery_type || 'Standard')) {
       return res.status(400).json({ success: false, error: 'Please select a saved delivery address and delivery method.' });
     }
-    const token = randomBytes(32).toString('hex');
+    const token = String(body.order_access_token || '');
+    if (!/^[0-9a-f]{64}$/i.test(token)) return res.status(400).json({ success: false, error: 'This secure checkout session is incomplete. Please return to checkout and start again.' });
     const idempotency = body.idempotency_key || randomUUID();
     const { data, error } = await db.rpc('create_jabiyen_account_cod_order', {
       p_user_id: auth.user.id,
@@ -32,9 +36,7 @@ router.post('/api/orders', async (req, res) => {
       p_items: body.items.map((item: any) => ({ product_id: item.product_id, variant_id: item.variant_id || null, quantity: Number(item.quantity) })),
     });
     if (error) throw error;
-    if (!data?.ok) {
-      return res.status(409).json({ success: false, error: data?.message || 'We could not complete this order.' });
-    }
+    if (!data?.ok) return res.status(409).json({ success: false, error: data?.message || 'We could not complete this order.' });
     return res.status(data.duplicate ? 200 : 201).json({
       success: true,
       order: data.order,
@@ -42,7 +44,8 @@ router.post('/api/orders', async (req, res) => {
       message: 'Your cash-on-delivery order has been received.',
     });
   } catch (error: any) {
-    return res.status(503).json({ success: false, error: 'JABIYEN service is temporarily unavailable.' });
+    console.error('[JABIYEN_ORDER_CREATE]', error?.code || error?.message || 'unknown');
+    return res.status(503).json({ success: false, error: orderServiceError(error) });
   }
 });
 

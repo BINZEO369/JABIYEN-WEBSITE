@@ -65,8 +65,10 @@ export default function PaymentPage() {
     if (!draft || !address || !token || !quote) return;
     setLoading(true); setError('');
     try {
-      const idempotency_key = crypto.randomUUID();
-      const result = await checkoutRequest<any>('orders', { method: 'POST', body: JSON.stringify({ address_id: draft.address_id, delivery_type: draft.delivery_type, items: draft.items, idempotency_key }) }, token);
+      const idempotency_key = draft.idempotency_key;
+      const order_access_token = draft.order_access_token;
+      if (!idempotency_key || !/^[0-9a-f]{64}$/i.test(order_access_token || '')) throw new Error('This secure checkout session is incomplete. Please return to checkout and start again.');
+      const result = await checkoutRequest<any>('orders', { method: 'POST', body: JSON.stringify({ address_id: draft.address_id, delivery_type: draft.delivery_type, items: draft.items, idempotency_key, order_access_token }) }, token, 15000);
       const order = result.order;
       sessionStorage.setItem(ACCESS, JSON.stringify({ order_number: order.order_number, access_token: result.access_token, created_at: Date.now() }));
       sessionStorage.setItem(SNAPSHOT, JSON.stringify({ order, display_items: draft.display_items, address }));

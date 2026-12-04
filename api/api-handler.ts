@@ -2,10 +2,13 @@ import type { NextApiRequest, NextApiResponse } from 'next';
 import { randomUUID } from 'node:crypto';
 import { handleAccountRequest, requireUser } from './account';
 import { getVerifiedCheckoutContext, getVerifiedCheckoutQuote } from './checkout-security';
-import { authenticateJabiyenAdmin, formatProduct, formatProducts, getJabiyenAuthClient, getJabiyenDb, getJabiyenAdmin, hashToken, orderToken, requestFingerprint, slugify } from './jabiyen-api';
+import { authenticateJabiyenAdmin, formatProduct, formatProducts, getJabiyenAuthClient, getJabiyenDb, getJabiyenAdmin, hashToken, requestFingerprint, slugify } from './jabiyen-api';
 
 const active = (query: any, table: string) => query.from(table).select('*').eq('is_active', true);
 const json = (res: NextApiResponse, status: number, body: unknown) => res.status(status).json(body);
+const orderServiceError = (error: any) => /function .*create_jabiyen_account_cod_order.*does not exist|could not find the function|schema cache/i.test(String(error?.message || ''))
+  ? 'Secure checkout is not fully deployed yet. Please ask the JABIYEN administrator to apply the latest database migrations.'
+  : 'JABIYEN service is temporarily unavailable.';
 
 async function findProduct(db: any, slug: string) {
   const { data, error } = await db.from('products').select('*,categories:category_id(name),subcategories:subcategory_id(name)').order('created_at', { ascending: false });
@@ -248,7 +251,8 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       if (!Array.isArray(body.items) || !body.items.length || body.items.length > 20 || !body.address_id || !['Standard', 'Express'].includes(body.delivery_type || 'Standard')) {
         return json(res, 400, { success: false, error: 'Please select a saved delivery address and delivery method.' });
       }
-      const token = orderToken();
+      const token = String(body.order_access_token || '');
+      if (!/^[0-9a-f]{64}$/i.test(token)) return json(res, 400, { success: false, error: 'This secure checkout session is incomplete. Please return to checkout and start again.' });
       const idempotency = body.idempotency_key || randomUUID();
       const { data, error } = await db.rpc('create_jabiyen_account_cod_order', { p_user_id: auth.user.id, p_address_id: String(body.address_id), p_idempotency_key: idempotency, p_access_token_hash: hashToken(token), p_request_fingerprint: requestFingerprint(req), p_delivery_type: body.delivery_type || 'Standard', p_items: body.items.map((item: any) => ({ product_id: item.product_id, variant_id: item.variant_id || null, quantity: Number(item.quantity) })) });
       if (error) throw error; if (!data?.ok) return json(res, 409, { success: false, error: data?.message || 'We could not complete this order.' });
@@ -260,6 +264,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     }
     return json(res, 404, { error: 'JABIYEN API route not found.' });
   } catch (error: any) {
-    console.error('[JABIYEN_LOCAL_API]', error?.code || error?.message || 'unknown'); return json(res, 503, { success: false, error: 'JABIYEN service is temporarily unavailable.' });
+    console.error('[JABIYEN_LOCAL_API]', error?.code || error?.message || 'unknown');
+    return json(res, 503, { success: false, error: path === 'orders' ? orderServiceError(error) : 'JABIYEN service is temporarily unavailable.' });
   }
 }

@@ -8,6 +8,12 @@ import { checkoutRequest, useAuth } from '../components/auth/AuthProvider';
 
 const DRAFT = 'jabiyen_checkout_draft_v2';
 
+const randomHex = (bytes: number) => {
+  const values = new Uint8Array(bytes);
+  crypto.getRandomValues(values);
+  return Array.from(values, (value) => value.toString(16).padStart(2, '0')).join('');
+};
+
 export default function CheckoutPage() {
   const router = useRouter();
   const { cart } = useCartState();
@@ -66,6 +72,8 @@ export default function CheckoutPage() {
       sessionStorage.setItem(DRAFT, JSON.stringify({
         version: 2,
         created_at: Date.now(),
+        idempotency_key: crypto.randomUUID(),
+        order_access_token: randomHex(32),
         address_id: String(selectedAddress.id),
         delivery_type: deliveryType,
         items: cart.map((item: any) => ({ product_id: item.product_id, variant_id: item.variant_id || null, quantity: Number(item.quantity || 1) })),
