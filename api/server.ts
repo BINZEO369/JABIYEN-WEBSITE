@@ -43,7 +43,9 @@ app.use('/api', async (req, res, next) => {
       if (await handleAccountRequest(req, res, path)) return;
     } catch (error: any) {
       console.error('[JABIYEN_ACCOUNT_API]', error?.message || 'unknown');
-      return res.status(503).json({ success: false, error: 'Account service is temporarily unavailable.' });
+      const detail = String(error?.message || '');
+      const migrationError = /column .* does not exist|relation .* does not exist|schema cache|could not find the table/i.test(detail);
+      return res.status(503).json({ success: false, error: migrationError ? 'Account database migration is incomplete. Please apply the latest JABIYEN Supabase migrations.' : 'Account service is temporarily unavailable.' });
     }
   }
   return next();

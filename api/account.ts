@@ -235,7 +235,10 @@ export async function handleAccountRequest(req: RequestLike, res: ResponseLike, 
     ]);
     // Core account data must be available; optional panels should not make the
     // whole Account page unavailable when an older database lacks one table.
-    const failed = [user, addresses, settings].find((x: any) => x.error);
+    // Session user data is the only hard dependency for rendering Account.
+    // Address/settings panels can safely fall back to empty/default data while
+    // an older Supabase schema is being migrated.
+    const failed = [user].find((x: any) => x.error);
     if (failed?.error) throw failed.error;
     return send(res, 200, { success: true, data: { user: user.data, profile: profile.data, addresses: addresses.data || [], wishlists: wishlists.data || [], sessions: sessions.data || [], notifications: notifications.data || [], notification_preferences: notificationPreferences.data, social_accounts: socialAccounts.data || [], verifications: verifications.data || [], login_history: loginHistory.data || [], account_settings: settings.data } });
   }

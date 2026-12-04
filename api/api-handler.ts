@@ -265,6 +265,8 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     return json(res, 404, { error: 'JABIYEN API route not found.' });
   } catch (error: any) {
     console.error('[JABIYEN_LOCAL_API]', error?.code || error?.message || 'unknown');
-    return json(res, 503, { success: false, error: path === 'orders' ? orderServiceError(error) : 'JABIYEN service is temporarily unavailable.' });
+    const detail = String(error?.message || '');
+    const migrationError = /column .* does not exist|relation .* does not exist|schema cache|could not find the table/i.test(detail);
+    return json(res, 503, { success: false, error: path === 'orders' ? orderServiceError(error) : migrationError && (path === 'account' || path.startsWith('account/')) ? 'Account database migration is incomplete. Please apply the latest JABIYEN Supabase migrations.' : 'JABIYEN service is temporarily unavailable.' });
   }
 }
