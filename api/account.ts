@@ -1,7 +1,7 @@
 import { randomBytes, randomUUID, scryptSync, timingSafeEqual } from 'node:crypto';
 import type { NextApiRequest, NextApiResponse } from 'next';
 import { getJabiyenDb, hashToken } from './jabiyen-api';
-import { appBaseUrl, isMailConfigured, passwordResetEmail, resetMinutes, sendMail, verificationEmail, verificationHours } from './mailer';
+import { appBaseUrl, isMailConfigured, passwordResetEmail, resetMinutes, sendMail, verificationEmail, verificationMinutes } from './mailer';
 
 type RequestLike = NextApiRequest | any;
 type ResponseLike = NextApiResponse | any;
@@ -10,7 +10,7 @@ const send = (res: ResponseLike, status: number, body: unknown) => { res.status(
 const id = (value: unknown) => String(value || '').trim();
 const safeUser = (user: any) => user ? { id: user.id, email: user.email, phone: user.phone_number, created_at: user.account_created_at, first_name: user.first_name, last_name: user.last_name } : null;
 
-const addressFields = ['address_type', 'country', 'country_code', 'state_province', 'city', 'street_address', 'apartment_suite', 'postal_code', 'is_default'];
+const addressFields = ['address_type', 'full_name', 'phone_number', 'country', 'state_province', 'city', 'street_address', 'apartment_suite', 'postal_code', 'is_default'];
 const addressChanges = (body: any): Record<string, any> => Object.fromEntries(addressFields.filter((field) => body?.[field] !== undefined).map((field) => [field, field === 'is_default' ? body[field] === true : id(body[field]) || null]));
 
 const hashPassword = (password: string) => {
@@ -26,12 +26,12 @@ const verifyPassword = (password: string, stored: string | null) => {
   return actual.length === expected.length && timingSafeEqual(actual, expected);
 };
 const sessionExpiry = () => new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString();
-const verificationExpiry = (hours: number) => new Date(Date.now() + hours * 60 * 60 * 1000).toISOString();
+const verificationExpiry = (minutes: number) => new Date(Date.now() + minutes * 60 * 1000).toISOString();
 const resetExpiry = (minutes: number) => new Date(Date.now() + minutes * 60 * 1000).toISOString();
 
 async function createVerification(db: any, user: any, type: 'email' | 'password_reset') {
   const rawToken = randomBytes(32).toString('hex');
-  const expiresAt = type === 'email' ? verificationExpiry(verificationHours()) : resetExpiry(resetMinutes());
+  const expiresAt = type === 'email' ? verificationExpiry(verificationMinutes()) : resetExpiry(resetMinutes());
   const { data, error } = await db.from('user_verifications').insert({
     user_id: user.id,
     verification_type: type,
@@ -46,7 +46,7 @@ async function sendVerificationEmail(db: any, user: any) {
   if (!isMailConfigured()) throw new Error('SMTP is not configured');
   const token = await createVerification(db, user, 'email');
   const url = `${appBaseUrl()}/verify-email?token=${encodeURIComponent(token.rawToken)}&email=${encodeURIComponent(user.email)}`;
-  await sendMail({ to: user.email, ...verificationEmail(user.first_name, url, verificationHours()) });
+  await sendMail({ to: user.email, ...verificationEmail(user.first_name, url, verificationMinutes()) });
   return token.record;
 }
 
@@ -85,12 +85,18 @@ export async function handleAccountRequest(req: RequestLike, res: ResponseLike, 
     const { data: verification, error } = await db.from('user_verifications').select('id,token_expires_at').eq('user_id', user.id).eq('verification_type', 'email').eq('verification_token_hash', hashToken(token)).is('verification_date', null).gt('token_expires_at', new Date().toISOString()).order('created_at', { ascending: false }).limit(1).maybeSingle();
     if (error || !verification) return send(res, 400, { success: false, error: 'This verification link is invalid or expired.' });
     const verifiedAt = new Date().toISOString();
-    const [{ error: userUpdateError }, { error: tokenUpdateError }] = await Promise.all([
-      db.from('users').update({ email_verified_at: verifiedAt }).eq('id', user.id),
-      db.from('user_verifications').update({ verification_date: verifiedAt }).eq('id', verification.id),
+    const { data: consumed, error: tokenUpdateError } = await db.from('user_verifications').update({ verification_date: verifiedAt }).eq('id', verification.id).is('verification_date', null).select('id').maybeSingle();
+    if (tokenUpdateError || !consumed) return send(res, 400, { success: false, error: 'This verification link is invalid, expired, or already used.' });
+    const { error: userUpdateError } = await db.from('users').update({ email_verified_at: verifiedAt }).eq('id', user.id).is('email_verified_at', null);
+    if (userUpdateError) throw userUpdateError;
+    const rawSessionToken = randomBytes(32).toString('hex');
+    const expiresAt = sessionExpiry();
+    const [{ error: sessionError }, { error: historyError }] = await Promise.all([
+      db.from('user_sessions').insert({ user_id: user.id, session_token_hash: hashToken(rawSessionToken), device_name: id(req.headers?.['user-agent']) || null, ip_address: req.headers?.['x-forwarded-for'] || null, browser_information: id(req.headers?.['user-agent']) || null, session_expires_at: expiresAt, last_activity_at: verifiedAt }),
+      db.from('user_login_history').insert({ user_id: user.id, ip_address: req.headers?.['x-forwarded-for'] || null, device_name: null, browser_information: id(req.headers?.['user-agent']) || null, login_status: 'success' }),
     ]);
-    if (userUpdateError || tokenUpdateError) throw userUpdateError || tokenUpdateError;
-    return send(res, 200, { success: true, message: 'Email address verified successfully.' });
+    if (sessionError || historyError) throw sessionError || historyError;
+    return send(res, 200, { success: true, message: 'Email address verified successfully.', data: { user: safeUser({ ...user, email_verified_at: verifiedAt }), session: { access_token: rawSessionToken, expires_at: expiresAt } } });
   }
 
   if (req.method === 'POST' && path === 'auth/password-reset/request') {
@@ -233,14 +239,11 @@ export async function handleAccountRequest(req: RequestLike, res: ResponseLike, 
       db.from('user_login_history').select('id,ip_address,device_name,browser_information,login_status,login_date').eq('user_id', userId).order('login_date', { ascending: false }).limit(50),
       db.from('user_account_settings').select('*').eq('user_id', userId).maybeSingle(),
     ]);
-    // Core account data must be available; optional panels should not make the
-    // whole Account page unavailable when an older database lacks one table.
-    // Session user data is the only hard dependency for rendering Account.
-    // Address/settings panels can safely fall back to empty/default data while
-    // an older Supabase schema is being migrated.
+// The user row is required for rendering. Optional panels can safely fall back
+    // to empty/default data while schemas are migrated independently.
     const failed = [user].find((x: any) => x.error);
     if (failed?.error) throw failed.error;
-    return send(res, 200, { success: true, data: { user: user.data, profile: profile.data, addresses: addresses.data || [], wishlists: wishlists.data || [], sessions: sessions.data || [], notifications: notifications.data || [], notification_preferences: notificationPreferences.data, social_accounts: socialAccounts.data || [], verifications: verifications.data || [], login_history: loginHistory.data || [], account_settings: settings.data } });
+    return send(res, 200, { success: true, data: { user: user.data, profile: profile.data, addresses: addresses.data || [], preferences: null, sizes: [], favorite_brands: [], wishlists: wishlists.data || [], sessions: sessions.data || [], notifications: notifications.data || [], notification_preferences: notificationPreferences.data, social_accounts: socialAccounts.data || [], verifications: verifications.data || [], login_history: loginHistory.data || [], account_settings: settings.data } });
   }
 
   if (resource === 'profile' && ['GET', 'PATCH', 'PUT'].includes(req.method || '')) {
@@ -253,27 +256,18 @@ export async function handleAccountRequest(req: RequestLike, res: ResponseLike, 
     if (req.method === 'POST') {
       const changes = addressChanges(req.body || {});
       const payload: Record<string, any> = { ...changes, user_id: userId, address_type: id(req.body?.address_type) || 'shipping', is_default: req.body?.is_default === true };
-      if (!payload.country || !payload.city || !payload.street_address) return send(res, 422, { success: false, error: 'Country, city and street address are required.' });
-      const requestedCountryCode = id(req.body?.country_code).toUpperCase();
-      const countryQuery = db.from('countries').select('country_code,country_name').eq('is_active', true);
-      const { data: country, error: countryError } = requestedCountryCode
-        ? await countryQuery.eq('country_code', requestedCountryCode).maybeSingle()
-        : await countryQuery.ilike('country_name', id(req.body?.country)).maybeSingle();
+      if (!payload.full_name || !payload.country || !payload.city || !payload.street_address) return send(res, 422, { success: false, error: 'Full name, country, city and street address are required.' });
+      const { data: country, error: countryError } = await db.from('countries').select('country_name').eq('is_active', true).ilike('country_name', id(req.body?.country)).maybeSingle();
       if (countryError) throw countryError;
       if (!country) return send(res, 422, { success: false, error: 'Please select a valid delivery country.' });
-      payload.country_code = country.country_code;
       payload.country = country.country_name;
       const { count, error: countError } = await db.from('user_addresses').select('id', { count: 'exact', head: true }).eq('user_id', userId);
       if (countError) throw countError;
       if ((count || 0) >= 2) return send(res, 409, { success: false, code: 'ADDRESS_LIMIT_REACHED', error: 'You can save up to 2 delivery addresses. Remove one before adding another.' });
-      const { data, error } = await db.from('user_addresses').insert(payload).select().single();
-      if (error) {
-        if (String(error.message || '').includes('USER_ADDRESS_LIMIT_REACHED')) return send(res, 409, { success: false, code: 'ADDRESS_LIMIT_REACHED', error: 'You can save up to 2 delivery addresses. Remove one before adding another.' });
-        throw error;
-      }
-      return send(res, 201, { success: true, data });
+      if (payload.is_default === true) await db.from('user_addresses').update({ is_default: false }).eq('user_id', userId);
+      const { data, error } = await db.from('user_addresses').insert(payload).select().single(); if (error) throw error; return send(res, 201, { success: true, data });
     }
-    if (resourceId && req.method === 'PATCH') { const changes = addressChanges(req.body || {}); const { data, error } = await db.from('user_addresses').update(changes).eq('id', resourceId).eq('user_id', userId).select().single(); if (error) throw error; return send(res, 200, { success: true, data }); }
+    if (resourceId && req.method === 'PATCH') { const changes = addressChanges(req.body || {}); if (changes.is_default === true) await db.from('user_addresses').update({ is_default: false }).eq('user_id', userId).neq('id', resourceId); const { data, error } = await db.from('user_addresses').update(changes).eq('id', resourceId).eq('user_id', userId).select().single(); if (error) throw error; return send(res, 200, { success: true, data }); }
     if (resourceId && req.method === 'DELETE') { const { error } = await db.from('user_addresses').delete().eq('id', resourceId).eq('user_id', userId); if (error) throw error; return send(res, 200, { success: true }); }
   }
 

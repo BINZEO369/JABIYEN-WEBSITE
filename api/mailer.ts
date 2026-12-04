@@ -75,9 +75,9 @@ const escapeHtml = (value: string) => value.replace(/[&<>'"]/g, (character) => (
 const layout = (title: string, content: string) => `<!doctype html><html><body style="margin:0;background:#f6f4ef;font-family:Arial,sans-serif;color:#1d1d1b"><div style="max-width:600px;margin:32px auto;background:#fff;padding:36px;border:1px solid #e5e1d8"><div style="font-size:24px;letter-spacing:3px;font-weight:700;margin-bottom:30px">JABIYEN</div><h1 style="font-size:24px;font-weight:500">${title}</h1>${content}<p style="margin-top:32px;color:#777;font-size:12px">This is an automated message from JABIYEN. Please do not reply to this email.</p></div></body></html>`;
 const button = (url: string, label: string) => `<p style="margin:28px 0"><a href="${escapeHtml(url)}" style="display:inline-block;background:#1d1d1b;color:#fff;text-decoration:none;padding:13px 22px">${label}</a></p>`;
 
-export function verificationEmail(firstName: string, url: string, hours: number) {
+export function verificationEmail(firstName: string, url: string, minutes: number) {
   const name = escapeHtml(firstName || 'there');
-  return { subject: 'Verify your JABIYEN email address', text: `Hi ${firstName || 'there'}, verify your JABIYEN email address: ${url}\nThis link expires in ${hours} hours.`, html: layout('Verify your email address', `<p>Hi ${name},</p><p>Please verify your email address to secure your JABIYEN account.</p>${button(url, 'Verify email address')}<p style="font-size:12px;color:#777">This link expires in ${hours} hours.</p>`) };
+  return { subject: 'Verify your JABIYEN email address', text: `Hi ${firstName || 'there'}, verify your JABIYEN email address: ${url}\nThis link expires in ${minutes} minutes.`, html: layout('Verify your email address', `<p>Hi ${name},</p><p>Please verify your email address to secure your JABIYEN account.</p>${button(url, 'Verify email address')}<p style="font-size:12px;color:#777">This link expires in ${minutes} minutes.</p>`) };
 }
 
 export function passwordResetEmail(firstName: string, url: string, minutes: number) {
@@ -96,5 +96,5 @@ export function securityEmail(firstName: string, subject: string, message: strin
 }
 
 export const appBaseUrl = () => env('APP_BASE_URL', 'http://localhost:3000').replace(/\/$/, '');
-export const verificationHours = () => Math.max(1, Number(env('EMAIL_VERIFICATION_EXPIRES_HOURS', '24')) || 24);
+export const verificationMinutes = () => Math.max(1, Number(env('EMAIL_VERIFICATION_EXPIRES_MINUTES', '5')) || 5);
 export const resetMinutes = () => Math.max(5, Number(env('PASSWORD_RESET_EXPIRES_MINUTES', '30')) || 30);
