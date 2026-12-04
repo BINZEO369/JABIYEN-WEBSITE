@@ -50,6 +50,26 @@ async function sendVerificationEmail(db: any, user: any) {
   return token.record;
 }
 
+async function getUserOrders(db: any, userId: string) {
+  const { data: orderRows, error: orderError } = await db.from('orders')
+    .select('id,order_number,status,created_at,updated_at,checkout_id')
+    .eq('customer_user_id', userId)
+    .order('created_at', { ascending: false })
+    .limit(50);
+  if (orderError || !orderRows?.length) return [];
+  const orderIds = orderRows.map((order: any) => order.id);
+  const checkoutIds = orderRows.map((order: any) => order.checkout_id).filter(Boolean);
+  const [{ data: checkouts }, { data: items }, { data: history }] = await Promise.all([
+    checkoutIds.length ? db.from('checkout_sessions').select('id,currency,subtotal,delivery_fee,total_amount,delivery_type').in('id', checkoutIds) : Promise.resolve({ data: [] }),
+    db.from('order_items').select('id,order_id,product_id,product_name,variant_name,sku,image_url,quantity,unit_price,line_total').in('order_id', orderIds).order('created_at', { ascending: true }),
+    db.from('order_status_history').select('id,order_id,from_status,to_status,changed_by,note,created_at').in('order_id', orderIds).order('created_at', { ascending: true }),
+  ]);
+  const checkoutById = Object.fromEntries((checkouts || []).map((checkout: any) => [checkout.id, checkout]));
+  const itemsByOrder = (items || []).reduce((result: Record<string, any[]>, item: any) => { (result[item.order_id] ||= []).push(item); return result; }, {});
+  const historyByOrder = (history || []).reduce((result: Record<string, any[]>, entry: any) => { (result[entry.order_id] ||= []).push(entry); return result; }, {});
+  return orderRows.map((order: any) => ({ ...order, checkout_session: checkoutById[order.checkout_id] || null, items: itemsByOrder[order.id] || [], status_history: historyByOrder[order.id] || [] }));
+}
+
 export async function requireUser(req: RequestLike) {
   const token = String(req.headers?.authorization || '').replace(/^Bearer\s+/i, '').trim();
   if (!token) return { ok: false as const, status: 401, error: 'Sign-in required' };
@@ -226,10 +246,11 @@ export async function handleAccountRequest(req: RequestLike, res: ResponseLike, 
   const resourceId = parts[1];
 
   if (req.method === 'GET' && rest === '') {
-    const [user, profile, addresses, wishlists, sessions, notifications, notificationPreferences, socialAccounts, verifications, loginHistory, settings] = await Promise.all([
+    const [user, profile, addresses, orders, wishlists, sessions, notifications, notificationPreferences, socialAccounts, verifications, loginHistory, settings] = await Promise.all([
       db.from('users').select('id,first_name,last_name,email,phone_number,country_code,email_verified_at,phone_verified_at,account_status,account_created_at,last_login_at').eq('id', userId).maybeSingle(),
       db.from('user_profiles').select('*').eq('user_id', userId).maybeSingle(),
       db.from('user_addresses').select('*').eq('user_id', userId).order('is_default', { ascending: false }).order('created_at', { ascending: false }),
+      getUserOrders(db, userId),
       db.from('user_wishlist').select('*,user_wishlist_items(*)').eq('user_id', userId).order('created_at'),
       db.from('user_sessions').select('id,device_name,ip_address,browser_information,session_expires_at,last_activity_at,revoked_at,created_at').eq('user_id', userId).order('last_activity_at', { ascending: false }),
       db.from('user_notifications').select('id,notification_type,title,message,is_read,read_at,created_at').eq('user_id', userId).order('created_at', { ascending: false }).limit(50),
@@ -243,7 +264,7 @@ export async function handleAccountRequest(req: RequestLike, res: ResponseLike, 
     // to empty/default data while schemas are migrated independently.
     const failed = [user].find((x: any) => x.error);
     if (failed?.error) throw failed.error;
-    return send(res, 200, { success: true, data: { user: user.data, profile: profile.data, addresses: addresses.data || [], preferences: null, sizes: [], favorite_brands: [], wishlists: wishlists.data || [], sessions: sessions.data || [], notifications: notifications.data || [], notification_preferences: notificationPreferences.data, social_accounts: socialAccounts.data || [], verifications: verifications.data || [], login_history: loginHistory.data || [], account_settings: settings.data } });
+    return send(res, 200, { success: true, data: { user: user.data, profile: profile.data, addresses: addresses.data || [], orders: orders || [], preferences: null, sizes: [], favorite_brands: [], wishlists: wishlists.data || [], sessions: sessions.data || [], notifications: notifications.data || [], notification_preferences: notificationPreferences.data, social_accounts: socialAccounts.data || [], verifications: verifications.data || [], login_history: loginHistory.data || [], account_settings: settings.data } });
   }
 
   if (resource === 'profile' && ['GET', 'PATCH', 'PUT'].includes(req.method || '')) {

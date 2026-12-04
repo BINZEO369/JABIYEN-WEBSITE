@@ -8,6 +8,7 @@ type AccountData = {
   user: any;
   profile: any;
   addresses: any[];
+  orders: any[];
   wishlists: any[];
   sessions: any[];
   notifications: any[];
@@ -22,6 +23,7 @@ const empty: AccountData = {
   user: null,
   profile: null,
   addresses: [],
+  orders: [],
   wishlists: [],
   sessions: [],
   notifications: [],
@@ -30,6 +32,14 @@ const empty: AccountData = {
   verifications: [],
   login_history: [],
   account_settings: null,
+};
+
+const orderStatusLabel = (status: string) => String(status || 'pending_confirmation').replace(/_/g, ' ').replace(/\b\w/g, (letter) => letter.toUpperCase());
+const orderDate = (value: string) => value ? new Date(value).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' }) : '—';
+const orderMoney = (order: any) => {
+  const checkout = order.checkout_session;
+  if (!checkout || checkout.total_amount == null) return null;
+  return `${checkout.currency || 'USD'} ${Number(checkout.total_amount).toFixed(2)}`;
 };
 
 export default function AccountPage() {
@@ -216,6 +226,18 @@ export default function AccountPage() {
             <label className="account-checkbox"><input type="checkbox" checked={address.is_default} onChange={(e) => setAddress({ ...address, is_default: e.target.checked })} /> Make default address</label>
             <button className="account-secondary-button account-small-button" disabled={busy}>Add address</button>
           </form> : <p className="account-muted">You’ve reached the 2-address limit. Remove a saved address to add a different one.</p>}
+        </section>
+
+        <section className="account-panel account-panel-wide">
+          <div className="account-panel-heading"><div><p className="account-eyebrow">ORDER HISTORY</p><h2>Your orders</h2></div></div>
+          {data.orders.length ? <div className="account-list">{data.orders.map((order) => <article className="account-list-item" key={order.id}>
+            <div>
+              <strong>#{order.order_number || order.id.slice(0, 8)} <span className="account-tag">{orderStatusLabel(order.status)}</span></strong>
+              <p>Placed {orderDate(order.created_at)}{orderMoney(order) ? ` · ${orderMoney(order)}` : ''} · {order.items.length} {order.items.length === 1 ? 'item' : 'items'}</p>
+              {order.items.length > 0 && <p className="account-muted">{order.items.slice(0, 3).map((item: any) => `${item.product_name}${item.quantity > 1 ? ` × ${item.quantity}` : ''}`).join(' · ')}{order.items.length > 3 ? ` · +${order.items.length - 3} more` : ''}</p>}
+              {order.status_history.length > 0 && <p className="account-muted">Latest update: {orderStatusLabel(order.status_history[order.status_history.length - 1].to_status)} on {orderDate(order.status_history[order.status_history.length - 1].created_at)}</p>}
+            </div>
+          </article>)}</div> : <p className="account-muted">You have not placed any orders yet.</p>}
         </section>
 
         <section className="account-panel">
