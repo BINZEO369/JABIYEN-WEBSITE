@@ -8,7 +8,7 @@ type FooterData = { content?: FooterContent[]; socialLinks?: FooterSocial[]; men
 import { useCurrency } from '../currency/CurrencyProvider';
 
 export default function Footer() {
-  const { countries: availableCountries, selectedCountryCode, selectCountry } = useCurrency();
+  const { countries: availableCountries, selectedCountryCode, selectedCurrency, selectCountry } = useCurrency();
   const [footerData, setFooterData] = useState<FooterData | null>(null);
   const [openMenus, setOpenMenus] = useState<{ [key: string]: boolean }>({});
   const [loading, setLoading] = useState(true);
@@ -342,7 +342,7 @@ export default function Footer() {
                       {selectedCountry?.country_name || 'Select Country'}
                     </span>
                     <span style={{ fontSize: '0.65rem', color: '#888', fontWeight: 600 }}>
-                      {selectedCountry?.currency_code || ''}
+                      {selectedCurrency.currency_symbol || ''} {selectedCurrency.currency_code || ''}
                     </span>
                     <svg
                       width="10" height="10" viewBox="0 0 24 24" fill="none"
@@ -351,6 +351,10 @@ export default function Footer() {
                       <path d="M6 9l6 6 6-6" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
                     </svg>
                   </button>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', gap: 10, marginTop: 8, color: '#888', fontSize: '0.66rem' }}>
+                    <span>Prices shown in {selectedCurrency.currency_code}</span>
+                    <span>1 USD ≈ {selectedCurrency.currency_symbol || ''}{Number(selectedCurrency.exchange_rate || 1).toLocaleString('en-US', { maximumFractionDigits: 4 })}</span>
+                  </div>
 
                   {countryOpen && (
                     <div className="country-dropdown" role="listbox">
