@@ -233,7 +233,9 @@ export async function handleAccountRequest(req: RequestLike, res: ResponseLike, 
       db.from('user_login_history').select('id,ip_address,device_name,browser_information,login_status,login_date').eq('user_id', userId).order('login_date', { ascending: false }).limit(50),
       db.from('user_account_settings').select('*').eq('user_id', userId).maybeSingle(),
     ]);
-    const failed = [user, profile, addresses, wishlists, sessions, notifications, notificationPreferences, socialAccounts, verifications, loginHistory, settings].find((x: any) => x.error);
+    // Core account data must be available; optional panels should not make the
+    // whole Account page unavailable when an older database lacks one table.
+    const failed = [user, addresses, settings].find((x: any) => x.error);
     if (failed?.error) throw failed.error;
     return send(res, 200, { success: true, data: { user: user.data, profile: profile.data, addresses: addresses.data || [], wishlists: wishlists.data || [], sessions: sessions.data || [], notifications: notifications.data || [], notification_preferences: notificationPreferences.data, social_accounts: socialAccounts.data || [], verifications: verifications.data || [], login_history: loginHistory.data || [], account_settings: settings.data } });
   }
