@@ -10,7 +10,7 @@ const send = (res: ResponseLike, status: number, body: unknown) => { res.status(
 const id = (value: unknown) => String(value || '').trim();
 const safeUser = (user: any) => user ? { id: user.id, email: user.email, phone: user.phone_number, created_at: user.account_created_at, first_name: user.first_name, last_name: user.last_name } : null;
 
-const addressFields = ['address_type', 'country', 'state_province', 'city', 'street_address', 'apartment_suite', 'postal_code', 'is_default'];
+const addressFields = ['address_type', 'country', 'country_code', 'state_province', 'city', 'street_address', 'apartment_suite', 'postal_code', 'is_default'];
 const addressChanges = (body: any): Record<string, any> => Object.fromEntries(addressFields.filter((field) => body?.[field] !== undefined).map((field) => [field, field === 'is_default' ? body[field] === true : id(body[field]) || null]));
 
 const hashPassword = (password: string) => {

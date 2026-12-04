@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 
-type CurrencyRow = { country_code: string; currency_code: string; id?: number | string; sort_order?: number; currency_symbol?: string; exchange_rate?: number | string; country_name?: string; is_default?: boolean; is_active?: boolean; currency_name?: string };
+type CurrencyRow = { country_code: string; currency_code: string; id?: number | string; sort_order?: number; currency_symbol?: string; exchange_rate?: number | string; country_name?: string; language_code?: string; timezone?: string; is_default?: boolean; is_active?: boolean; currency_name?: string };
 type CurrencyContextValue = { countries: CurrencyRow[]; setAvailableCurrencies: (countries: CurrencyRow[], rates: CurrencyRow[]) => void; selectedCountryCode: string; selectedCurrency: CurrencyRow; selectCountry: (code: string) => void; convertUsd: (amount: number | string) => number; convertToUsd: (amount: number | string) => number; convertBdt: (amount: number | string) => number; convertToBdt: (amount: number | string) => number; formatMoney: (amount: number | string) => string };
 const CurrencyContext = createContext<CurrencyContextValue | null>(null);
 const STORAGE_KEY = 'jabiyen_country_currency_v1';

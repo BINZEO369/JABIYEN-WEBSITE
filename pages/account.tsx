@@ -2,6 +2,7 @@ import Head from 'next/head';
 import { FormEvent, useEffect, useState } from 'react';
 import { useRouter } from 'next/router';
 import { accountRequest, useAuth } from '../components/auth/AuthProvider';
+import { useCurrency } from '../components/currency/CurrencyProvider';
 
 type AccountData = {
   user: any;
@@ -34,13 +35,15 @@ const empty: AccountData = {
 export default function AccountPage() {
   const router = useRouter();
   const { user, loading, signOut, token } = useAuth();
+  const { countries, selectedCurrency, selectCountry } = useCurrency();
   const [data, setData] = useState<AccountData>(empty);
+  const [dataLoading, setDataLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
   const [profile, setProfile] = useState({ first_name: '', last_name: '', phone_number: '', country_code: '' });
-  const [settings, setSettings] = useState({ preferred_language: 'en', preferred_currency: 'USD', timezone: 'UTC' });
-  const [address, setAddress] = useState({ address_type: 'shipping', country: 'Bangladesh', state_province: '', city: '', street_address: '', apartment_suite: '', postal_code: '', is_default: false });
+  const [settings, setSettings] = useState({ country_code: 'BD', preferred_language: 'en', preferred_currency: 'USD', timezone: 'UTC' });
+  const [address, setAddress] = useState({ address_type: 'shipping', country: 'Bangladesh', country_code: 'BD', state_province: '', city: '', street_address: '', apartment_suite: '', postal_code: '', is_default: false });
   const [wishlistName, setWishlistName] = useState('My Wishlist');
 
   const load = async () => {
@@ -53,9 +56,15 @@ export default function AccountPage() {
         phone_number: result.data.user?.phone_number || '',
         country_code: result.data.user?.country_code || '',
       });
-      setSettings(result.data.account_settings || settings);
+      const nextSettings = { ...settings, ...(result.data.account_settings || {}) };
+      const preferredCountry = result.data.user?.country_code || nextSettings.country_code || 'BD';
+      const country = countries.find((item) => item.country_code === preferredCountry);
+      setSettings({ ...nextSettings, country_code: preferredCountry, preferred_currency: country?.currency_code || nextSettings.preferred_currency || 'USD' });
+      if (country) selectCountry(country.country_code);
     } catch (err: any) {
       setError(err.message);
+    } finally {
+      setDataLoading(false);
     }
   };
 
@@ -63,6 +72,22 @@ export default function AccountPage() {
     if (!loading && !user) router.replace('/sign-in');
     if (user) load();
   }, [loading, user]);
+
+  useEffect(() => {
+    if (!countries.length || !settings.country_code) return;
+    const country = countries.find((item) => item.country_code === settings.country_code);
+    if (country) selectCountry(country.country_code);
+    if (country && settings.preferred_currency !== country.currency_code) setSettings((current) => ({ ...current, preferred_currency: country.currency_code }));
+  }, [countries, settings.country_code, selectCountry]);
+
+  const chooseCountry = (countryCode: string) => {
+    const country = countries.find((item) => item.country_code === countryCode);
+    if (!country) return;
+    selectCountry(country.country_code);
+    setSettings((current) => ({ ...current, country_code: country.country_code, preferred_currency: country.currency_code, preferred_language: country.language_code || current.preferred_language, timezone: country.timezone || current.timezone }));
+    setProfile((current) => ({ ...current, country_code: country.country_code }));
+    setAddress((current) => ({ ...current, country: country.country_name || country.country_code, country_code: country.country_code }));
+  };
 
   const save = async (path: string, body: any) => {
     setBusy(true);
@@ -120,7 +145,8 @@ export default function AccountPage() {
     }
   };
 
-  if (loading || !user) return <main className="account-loading">Loading your account…</main>;
+  if (loading || !user) return <main className="account-loading"><div className="account-loader"><span /><span /><span /><p>{loading ? 'Preparing your account…' : 'Redirecting to sign in…'}</p></div></main>;
+  if (dataLoading) return <main className="account-loading"><div className="account-loader"><span /><span /><span /><p>Loading your account securely…</p></div></main>;
 
   return <>
     <Head><title>My Account | JABIYEN</title></Head>
@@ -159,8 +185,8 @@ export default function AccountPage() {
         <section className="account-panel">
           <p className="account-eyebrow">SETTINGS</p>
           <h2>Account preferences</h2>
-          <label>Language<select value={settings.preferred_language} onChange={(e) => setSettings({ ...settings, preferred_language: e.target.value })}><option value="en">English</option><option value="bn">বাংলা</option></select></label>
-          <label>Currency<input value={settings.preferred_currency} onChange={(e) => setSettings({ ...settings, preferred_currency: e.target.value })} /></label>
+          <label>Country<select value={settings.country_code} onChange={(e) => chooseCountry(e.target.value)}>{countries.map((country) => <option key={country.country_code} value={country.country_code}>{country.country_name || country.country_code}</option>)}</select></label>
+          <label>Currency<select value={settings.preferred_currency} onChange={(e) => { const country = countries.find((item) => item.currency_code === e.target.value); if (country) chooseCountry(country.country_code); }}>{countries.filter((country, index, all) => all.findIndex((item) => item.currency_code === country.currency_code) === index).map((country) => <option key={country.currency_code} value={country.currency_code}>{country.currency_symbol || ''} {country.currency_name || country.currency_code} ({country.currency_code})</option>)}</select><small className="account-field-hint">Automatically matched to your selected country · currently {selectedCurrency.currency_code}</small></label>
           <label>Timezone<input value={settings.timezone} onChange={(e) => setSettings({ ...settings, timezone: e.target.value })} /></label>
           <button className="account-primary-button account-small-button" onClick={() => save('account/settings', settings)}>Save settings</button>
           <div className="account-divider" />
@@ -178,7 +204,7 @@ export default function AccountPage() {
           </article>)}</div> : <p className="account-muted">No saved addresses yet.</p>}
           {data.addresses.length < 2 ? <form onSubmit={addAddress} className="account-form account-address-form">
             <div className="account-form-grid">
-              <label>Country<input required value={address.country} onChange={(e) => setAddress({ ...address, country: e.target.value })} /></label>
+              <label>Country<select required value={address.country_code} onChange={(e) => { const country = countries.find((item) => item.country_code === e.target.value); if (country) setAddress({ ...address, country_code: country.country_code, country: country.country_name || country.country_code }); }}>{countries.map((country) => <option key={country.country_code} value={country.country_code}>{country.country_name || country.country_code}</option>)}</select></label>
               <label>City<input required value={address.city} onChange={(e) => setAddress({ ...address, city: e.target.value })} /></label>
             </div>
             <label>Street address<input required value={address.street_address} onChange={(e) => setAddress({ ...address, street_address: e.target.value })} /></label>
