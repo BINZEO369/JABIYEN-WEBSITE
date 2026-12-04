@@ -6,13 +6,16 @@ type FooterSocial = { id?: number | string; platform_name: string; link_url: str
 type FooterLink = { id?: number | string; title?: string; url?: string; link_url?: string; parent_id?: number | string | null; sort_order?: number };
 type FooterData = { content?: FooterContent[]; socialLinks?: FooterSocial[]; menus?: { id?: number | string; title?: string; sort_order?: number; links?: FooterLink[] }[]; paymentMethods?: FooterContent[]; shippingPartners?: FooterContent[]; certifications?: FooterContent[]; appLinks?: FooterContent[]; trustBadges?: FooterContent[]; settings?: FooterContent };
 import { useCurrency } from '../currency/CurrencyProvider';
+import { accountRequest, useAuth } from '../auth/AuthProvider';
 
 export default function Footer() {
   const { countries: availableCountries, selectedCountryCode, selectedCurrency, selectCountry } = useCurrency();
+  const { user } = useAuth();
   const [footerData, setFooterData] = useState<FooterData | null>(null);
   const [openMenus, setOpenMenus] = useState<{ [key: string]: boolean }>({});
   const [loading, setLoading] = useState(true);
   const [countryOpen, setCountryOpen] = useState(false);
+  const [savingCountry, setSavingCountry] = useState(false);
   const countryRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -51,6 +54,30 @@ export default function Footer() {
 
   const toggleMenu = (id: string) => {
     setOpenMenus((prev) => ({ ...prev, [id]: !prev[id] }));
+  };
+
+  const handleCountrySelect = async (countryCode: string) => {
+    const country = availableCountries.find((item) => item.country_code === countryCode);
+    if (!country) return;
+    selectCountry(country.country_code);
+    setCountryOpen(false);
+    if (!user) return;
+    setSavingCountry(true);
+    try {
+      await accountRequest('account/settings', {
+        method: 'PATCH',
+        body: JSON.stringify({
+          country_code: country.country_code,
+          preferred_currency: country.currency_code,
+          preferred_language: country.language_code,
+          timezone: country.timezone,
+        }),
+      });
+    } catch (error) {
+      console.error('Market preference save error:', error);
+    } finally {
+      setSavingCountry(false);
+    }
   };
 
   const flagEmoji = (code?: string) => {
@@ -373,10 +400,8 @@ export default function Footer() {
                                 role="option"
                                 aria-selected={isSel}
                                 className={`country-item${isSel ? ' is-selected' : ''}`}
-                                onClick={() => {
-                                  selectCountry(c.country_code);
-                                  setCountryOpen(false);
-                                }}
+                                onClick={() => { void handleCountrySelect(c.country_code); }}
+                                disabled={savingCountry}
                               >
                                 <span style={{ fontSize: '1rem', lineHeight: 1 }}>{flagEmoji(c.country_code)}</span>
                                 <span style={{

@@ -266,7 +266,21 @@ export async function handleAccountRequest(req: RequestLike, res: ResponseLike, 
   if (resource === 'notification-preferences' || resource === 'settings') {
     const table = resource === 'notification-preferences' ? 'user_notification_preferences' : 'user_account_settings';
     if (req.method === 'GET') { const { data, error } = await db.from(table).select('*').eq('user_id', userId).maybeSingle(); if (error) throw error; return send(res, 200, { success: true, data }); }
-    if (req.method === 'PATCH' || req.method === 'PUT') { const { data, error } = await db.from(table).upsert({ ...req.body, user_id: userId }, { onConflict: 'user_id' }).select().single(); if (error) throw error; return send(res, 200, { success: true, data }); }
+    if (req.method === 'PATCH' || req.method === 'PUT') {
+      let payload = { ...req.body, user_id: userId };
+      if (resource === 'settings' && req.body?.country_code) {
+        const countryCode = id(req.body.country_code).toUpperCase();
+        const { data: country, error: countryError } = await db.from('countries').select('country_code,language_code,currency_code,timezone').eq('country_code', countryCode).eq('is_active', true).maybeSingle();
+        if (countryError) throw countryError;
+        if (!country) return send(res, 422, { success: false, error: 'Selected country is not available.' });
+        payload = { ...payload, country_code: country.country_code, preferred_currency: country.currency_code, preferred_language: country.language_code || payload.preferred_language, timezone: country.timezone || payload.timezone };
+        const { error: userError } = await db.from('users').update({ country_code: country.country_code }).eq('id', userId);
+        if (userError) throw userError;
+      }
+      const { data, error } = await db.from(table).upsert(payload, { onConflict: 'user_id' }).select().single();
+      if (error) throw error;
+      return send(res, 200, { success: true, data });
+    }
   }
 
   if (resource === 'wishlists') {
