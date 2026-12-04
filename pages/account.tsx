@@ -42,16 +42,16 @@ const orderMoney = (order: any) => {
   return `${checkout.currency || 'USD'} ${Number(checkout.total_amount).toFixed(2)}`;
 };
 
-// SVG Icons (City Black & White Vibe)
-const IconUser = () => <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>;
-const IconSettings = () => <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>;
-const IconLocation = () => <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path><circle cx="12" cy="10" r="3"></circle></svg>;
-const IconOrder = () => <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"></path><line x1="3" y1="6" x2="21" y2="6"></line><path d="M16 10a4 4 0 0 1-8 0"></path></svg>;
-const IconHeart = () => <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path></svg>;
-const IconBell = () => <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path><path d="M13.73 21a2 2 0 0 1-3.46 0"></path></svg>;
-const IconShield = () => <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg>;
+// Minimal SVG Icons
+const IconUser = () => <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>;
+const IconSettings = () => <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>;
+const IconLocation = () => <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path><circle cx="12" cy="10" r="3"></circle></svg>;
+const IconOrder = () => <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"></path><line x1="3" y1="6" x2="21" y2="6"></line><path d="M16 10a4 4 0 0 1-8 0"></path></svg>;
+const IconHeart = () => <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path></svg>;
+const IconBell = () => <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path><path d="M13.73 21a2 2 0 0 1-3.46 0"></path></svg>;
+const IconShield = () => <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg>;
 const IconChevron = ({ isOpen }: { isOpen: boolean }) => (
-  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ transform: isOpen ? 'rotate(90deg)' : 'rotate(0deg)', transition: 'transform 0.2s' }}>
+  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#999" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" style={{ transform: isOpen ? 'rotate(90deg)' : 'rotate(0deg)', transition: 'transform 0.3s ease' }}>
     <polyline points="9 18 15 12 9 6"></polyline>
   </svg>
 );
@@ -66,7 +66,6 @@ export default function AccountPage() {
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
   
-  // UI State for Accordion
   const [openSection, setOpenSection] = useState<string | null>('personal');
 
   const [profile, setProfile] = useState({ first_name: '', last_name: '', phone_number: '', country_code: '' });
@@ -190,17 +189,6 @@ export default function AccountPage() {
       <main className="account-page">
         <div className="account-container">
           
-          {/* Top Nav */}
-          <nav className="top-nav">
-            <button onClick={() => router.push('/')} className="back-btn" aria-label="Go back">
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                <path d="M15 18l-6-6 6-6" />
-              </svg>
-            </button>
-            <span className="nav-title">Settings</span>
-            <button className="sign-out-btn" onClick={() => { signOut(); router.replace('/sign-in'); }}>Sign out</button>
-          </nav>
-
           {/* Profile Header */}
           <header className="profile-header">
             <div className="avatar-container">
@@ -212,11 +200,6 @@ export default function AccountPage() {
             </div>
             <h1>{fullName}</h1>
             <p>{data.user?.email || 'Email not added'}</p>
-            
-            {/* Banner Image */}
-            <div className="banner-wrapper">
-              <img src="/accountbanner.png" alt="Account Banner" className="account-banner-img" />
-            </div>
           </header>
 
           {message && <div className="alert-message success">{message}</div>}
@@ -224,9 +207,14 @@ export default function AccountPage() {
 
           <div className="account-menu">
             
+            {/* Banner Image */}
+            <div className="banner-wrapper">
+              <img src="/accountbanner.png" alt="Account Banner" className="account-banner-img" />
+            </div>
+
             {/* 1. Personal Details */}
             <div className="menu-section">
-              <button className={`menu-header ${openSection === 'personal' ? 'active' : ''}`} onClick={() => toggleSection('personal')}>
+              <button className="menu-header" onClick={() => toggleSection('personal')}>
                 <div className="menu-title"><IconUser /> <span>Personal Details</span></div>
                 <IconChevron isOpen={openSection === 'personal'} />
               </button>
@@ -276,7 +264,7 @@ export default function AccountPage() {
 
             {/* 2. Account Preferences */}
             <div className="menu-section">
-              <button className={`menu-header ${openSection === 'preferences' ? 'active' : ''}`} onClick={() => toggleSection('preferences')}>
+              <button className="menu-header" onClick={() => toggleSection('preferences')}>
                 <div className="menu-title"><IconSettings /> <span>Account Preferences</span></div>
                 <IconChevron isOpen={openSection === 'preferences'} />
               </button>
@@ -324,7 +312,7 @@ export default function AccountPage() {
 
             {/* 3. Delivery Addresses */}
             <div className="menu-section">
-              <button className={`menu-header ${openSection === 'addresses' ? 'active' : ''}`} onClick={() => toggleSection('addresses')}>
+              <button className="menu-header" onClick={() => toggleSection('addresses')}>
                 <div className="menu-title"><IconLocation /> <span>Delivery Addresses</span></div>
                 <IconChevron isOpen={openSection === 'addresses'} />
               </button>
@@ -398,7 +386,7 @@ export default function AccountPage() {
 
             {/* 4. Order History */}
             <div className="menu-section">
-              <button className={`menu-header ${openSection === 'orders' ? 'active' : ''}`} onClick={() => toggleSection('orders')}>
+              <button className="menu-header" onClick={() => toggleSection('orders')}>
                 <div className="menu-title"><IconOrder /> <span>Order History</span></div>
                 <IconChevron isOpen={openSection === 'orders'} />
               </button>
@@ -436,9 +424,9 @@ export default function AccountPage() {
               )}
             </div>
 
-            {/* 5. Wishlists & Notifications */}
+            {/* 5. Wishlists */}
             <div className="menu-section">
-              <button className={`menu-header ${openSection === 'wishlists' ? 'active' : ''}`} onClick={() => toggleSection('wishlists')}>
+              <button className="menu-header" onClick={() => toggleSection('wishlists')}>
                 <div className="menu-title"><IconHeart /> <span>Wishlists & Saved Items</span></div>
                 <IconChevron isOpen={openSection === 'wishlists'} />
               </button>
@@ -463,7 +451,7 @@ export default function AccountPage() {
 
             {/* 6. Notifications */}
             <div className="menu-section">
-              <button className={`menu-header ${openSection === 'notifications' ? 'active' : ''}`} onClick={() => toggleSection('notifications')}>
+              <button className="menu-header" onClick={() => toggleSection('notifications')}>
                 <div className="menu-title"><IconBell /> <span>Notifications</span></div>
                 <IconChevron isOpen={openSection === 'notifications'} />
               </button>
@@ -482,7 +470,7 @@ export default function AccountPage() {
 
             {/* 7. Security */}
             <div className="menu-section">
-              <button className={`menu-header ${openSection === 'security' ? 'active' : ''}`} onClick={() => toggleSection('security')}>
+              <button className="menu-header" onClick={() => toggleSection('security')}>
                 <div className="menu-title"><IconShield /> <span>Security & Sessions</span></div>
                 <IconChevron isOpen={openSection === 'security'} />
               </button>
@@ -520,70 +508,32 @@ export default function AccountPage() {
             </div>
 
           </div>
+
+          {/* Sign Out */}
+          <div className="sign-out-wrapper">
+            <button className="btn-logout" onClick={() => { signOut(); router.replace('/sign-in'); }}>
+              Sign out
+            </button>
+          </div>
+
         </div>
       </main>
 
       <style jsx>{`
         .account-page {
           min-height: 100vh;
-          background: #fafafa;
+          background: #ffffff; /* Pure white background */
           color: #111111;
           font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-          padding: 0 16px 80px;
+          padding: 40px 16px 60px;
           display: flex;
           justify-content: center;
         }
 
         .account-container {
           width: 100%;
-          max-width: 580px; /* Mobile-app feel */
+          max-width: 520px;
         }
-
-        /* Top Nav */
-        .top-nav {
-          display: flex;
-          align-items: center;
-          justify-content: space-between;
-          padding: 24px 0;
-          position: sticky;
-          top: 0;
-          background: rgba(250, 250, 250, 0.9);
-          backdrop-filter: blur(8px);
-          z-index: 10;
-        }
-
-        .back-btn {
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          width: 40px;
-          height: 40px;
-          border-radius: 50%;
-          background: #ffffff;
-          border: 1px solid #eaeaea;
-          color: #111;
-          cursor: pointer;
-          transition: all 0.2s;
-        }
-
-        .back-btn:hover { background: #f0f0f0; }
-
-        .nav-title {
-          font-size: 16px;
-          font-weight: 600;
-          color: #000;
-        }
-
-        .sign-out-btn {
-          background: transparent;
-          border: none;
-          font-size: 13px;
-          font-weight: 600;
-          color: #666;
-          cursor: pointer;
-          padding: 8px;
-        }
-        .sign-out-btn:hover { color: #d32f2f; }
 
         /* Profile Header */
         .profile-header {
@@ -591,7 +541,7 @@ export default function AccountPage() {
           flex-direction: column;
           align-items: center;
           text-align: center;
-          padding: 10px 0 30px;
+          padding: 0 0 24px;
         }
 
         .avatar-container {
@@ -599,13 +549,11 @@ export default function AccountPage() {
         }
 
         .avatar {
-          width: 90px;
-          height: 90px;
+          width: 84px;
+          height: 84px;
           border-radius: 50%;
           object-fit: cover;
-          background: #f0f0f0;
-          border: 2px solid #ffffff;
-          box-shadow: 0 4px 12px rgba(0,0,0,0.05);
+          background: #f5f5f5;
         }
 
         .avatar-fallback {
@@ -614,21 +562,22 @@ export default function AccountPage() {
           justify-content: center;
           color: #ffffff;
           background: #000000;
-          font-size: 28px;
+          font-size: 26px;
           font-weight: 600;
         }
 
         .profile-header h1 {
-          font-size: 24px;
+          font-size: 22px;
           font-weight: 600;
-          margin: 0 0 6px;
-          letter-spacing: -0.5px;
+          margin: 0 0 4px;
+          letter-spacing: -0.3px;
+          color: #000;
         }
 
         .profile-header p {
-          margin: 0 0 20px;
+          margin: 0;
           font-size: 13px;
-          color: #666666;
+          color: #888888;
         }
 
         /* Banner Image */
@@ -636,46 +585,46 @@ export default function AccountPage() {
           width: 100%;
           border-radius: 16px;
           overflow: hidden;
-          margin-top: 4px;
+          margin-bottom: 24px;
         }
 
         .account-banner-img {
           width: 100%;
-          height: auto;
-          display: block;
+          height: 90px; /* Fixed height so it doesn't stretch too long */
           object-fit: cover;
+          display: block;
           border-radius: 16px;
         }
 
         /* Alert Messages */
         .alert-message {
-          padding: 14px 16px;
+          padding: 12px 16px;
           border-radius: 12px;
           font-size: 13px;
           margin-bottom: 20px;
           text-align: center;
           font-weight: 500;
         }
-        .alert-message.success { background: #ecfdf5; color: #065f46; border: 1px solid #a7f3d0; }
-        .alert-message.error { background: #fef2f2; color: #991b1b; border: 1px solid #fecaca; }
+        .alert-message.success { background: #ecfdf5; color: #065f46; }
+        .alert-message.error { background: #fef2f2; color: #991b1b; }
 
         /* Menu Sections (Accordion) */
         .account-menu {
           display: flex;
           flex-direction: column;
-          gap: 12px;
+          gap: 8px; /* Smaller gap for clean list look */
         }
 
         .menu-section {
           background: #ffffff;
-          border: 1px solid #eaeaea;
           border-radius: 16px;
           overflow: hidden;
-          transition: box-shadow 0.2s;
+          border: 1px solid #f0f0f0; /* Very subtle border */
+          transition: all 0.2s ease;
         }
         
         .menu-section:hover {
-          box-shadow: 0 4px 12px rgba(0,0,0,0.02);
+          border-color: #e0e0e0;
         }
 
         .menu-header {
@@ -683,7 +632,7 @@ export default function AccountPage() {
           align-items: center;
           justify-content: space-between;
           width: 100%;
-          padding: 18px 20px;
+          padding: 16px 20px;
           background: transparent;
           border: none;
           cursor: pointer;
@@ -693,9 +642,9 @@ export default function AccountPage() {
         .menu-title {
           display: flex;
           align-items: center;
-          gap: 14px;
+          gap: 16px;
           font-size: 15px;
-          font-weight: 600;
+          font-weight: 500;
           color: #111;
         }
 
@@ -705,7 +654,6 @@ export default function AccountPage() {
 
         .menu-content {
           padding: 0 20px 20px;
-          border-top: 1px solid #f5f5f5;
         }
 
         /* Forms */
@@ -714,7 +662,6 @@ export default function AccountPage() {
           grid-template-columns: 1fr 1fr;
           gap: 16px;
           margin-bottom: 20px;
-          margin-top: 16px;
         }
 
         .full-width {
@@ -729,36 +676,35 @@ export default function AccountPage() {
 
         label span {
           font-size: 12px;
-          font-weight: 600;
-          color: #666;
+          font-weight: 500;
+          color: #888;
         }
 
         input, select {
           width: 100%;
-          padding: 12px 14px;
-          border: 1px solid #eaeaea;
-          border-radius: 10px;
+          padding: 14px 16px;
+          border: none;
+          border-radius: 12px;
           font-size: 14px;
-          background: #fafafa;
+          background: #f9f9f9; /* Soft gray input backgrounds */
           color: #111;
           outline: none;
-          transition: border-color 0.2s;
+          transition: background 0.2s;
         }
 
         input:focus, select:focus {
-          border-color: #000;
-          background: #fff;
+          background: #f0f0f0;
         }
 
         input.read-only {
-          background: #f0f0f0;
-          color: #888;
+          background: #f9f9f9;
+          color: #999;
           cursor: not-allowed;
         }
 
         .field-hint {
           font-size: 11px;
-          color: #888;
+          color: #999;
           margin-top: 4px;
         }
 
@@ -767,11 +713,11 @@ export default function AccountPage() {
           display: inline-flex;
           align-items: center;
           justify-content: center;
-          height: 48px;
+          height: 52px;
           padding: 0 24px;
-          background: #000;
+          background: #111;
           color: #fff;
-          border-radius: 24px;
+          border-radius: 999px; /* Pill shape */
           font-size: 14px;
           font-weight: 600;
           border: none;
@@ -785,28 +731,28 @@ export default function AccountPage() {
           display: inline-flex;
           align-items: center;
           justify-content: center;
-          height: 48px;
+          height: 52px;
           padding: 0 24px;
-          background: #fff;
+          background: #f5f5f5;
           color: #111;
-          border: 1px solid #eaeaea;
-          border-radius: 24px;
+          border: none;
+          border-radius: 999px;
           font-size: 14px;
           font-weight: 600;
           cursor: pointer;
           transition: background 0.2s;
           width: 100%;
         }
-        .btn-secondary:hover { background: #f5f5f5; }
+        .btn-secondary:hover { background: #eaeaea; }
 
         .btn-icon {
           display: flex;
           align-items: center;
           justify-content: center;
-          width: 44px;
-          height: 44px;
+          width: 48px;
+          height: 48px;
           border-radius: 50%;
-          background: #000;
+          background: #111;
           color: #fff;
           border: none;
           font-size: 20px;
@@ -817,15 +763,15 @@ export default function AccountPage() {
         .text-btn {
           background: none;
           border: none;
-          font-size: 12px;
-          font-weight: 600;
+          font-size: 13px;
+          font-weight: 500;
           color: #111;
           text-decoration: underline;
           cursor: pointer;
           padding: 0;
           white-space: nowrap;
         }
-        .text-btn.danger { color: #d32f2f; }
+        .text-btn.danger { color: #e53935; }
 
         /* Checkboxes */
         .checkbox-group {
@@ -839,21 +785,22 @@ export default function AccountPage() {
           align-items: center;
           gap: 10px;
           font-size: 14px;
+          color: #333;
           cursor: pointer;
         }
         .checkbox-label input {
-          width: 18px;
-          height: 18px;
-          accent-color: #000;
+          width: 20px;
+          height: 20px;
+          accent-color: #111;
           cursor: pointer;
+          border-radius: 4px;
         }
 
         /* Addresses */
         .section-sub-heading {
-          font-size: 12px;
+          font-size: 13px;
           color: #888;
-          margin: 16px 0;
-          font-weight: 500;
+          margin: 0 0 16px;
         }
 
         .address-list {
@@ -866,12 +813,10 @@ export default function AccountPage() {
         .address-item {
           display: flex;
           flex-direction: column;
-          gap: 12px;
+          gap: 8px;
           padding: 16px;
-          border: 1px solid #eaeaea;
           border-radius: 12px;
-          background: #fafafa;
-          position: relative;
+          background: #f9f9f9;
         }
 
         .address-info strong {
@@ -883,7 +828,7 @@ export default function AccountPage() {
         }
 
         .address-info p {
-          margin: 4px 0 0;
+          margin: 2px 0 0;
           font-size: 13px;
           color: #666;
           line-height: 1.4;
@@ -891,7 +836,7 @@ export default function AccountPage() {
 
         .address-city {
           font-weight: 500;
-          color: #444 !important;
+          color: #333 !important;
         }
 
         .address-item .text-btn {
@@ -900,12 +845,12 @@ export default function AccountPage() {
         }
 
         .tag {
-          font-size: 9px;
-          font-weight: 700;
-          background: #000;
+          font-size: 10px;
+          font-weight: 600;
+          background: #111;
           color: #fff;
           padding: 2px 8px;
-          border-radius: 10px;
+          border-radius: 20px;
           text-transform: uppercase;
         }
 
@@ -913,39 +858,37 @@ export default function AccountPage() {
         .order-list {
           display: flex;
           flex-direction: column;
-          gap: 16px;
-          margin-top: 16px;
+          gap: 12px;
         }
 
         .order-item {
           padding: 16px;
-          border: 1px solid #eaeaea;
           border-radius: 12px;
+          background: #f9f9f9;
         }
 
         .order-header {
           display: flex;
           justify-content: space-between;
           align-items: center;
-          margin-bottom: 8px;
+          margin-bottom: 6px;
         }
 
         .order-header strong { font-size: 14px; color: #111; }
 
         .status-tag {
-          font-size: 10px;
+          font-size: 11px;
           font-weight: 600;
-          background: #f0f0f0;
+          background: #eaeaea;
           color: #555;
           padding: 4px 8px;
           border-radius: 8px;
-          text-transform: capitalize;
         }
 
         .order-meta {
           font-size: 12px;
           color: #888;
-          margin: 0 0 8px;
+          margin: 0 0 6px;
         }
 
         .order-items {
@@ -960,8 +903,8 @@ export default function AccountPage() {
           display: flex;
           justify-content: space-between;
           align-items: center;
-          padding: 12px 0;
-          border-bottom: 1px solid #eaeaea;
+          padding: 14px 0;
+          border-bottom: 1px solid #f0f0f0;
         }
         .list-item:last-child { border-bottom: none; }
         .list-item strong { font-size: 14px; color: #111; }
@@ -971,32 +914,30 @@ export default function AccountPage() {
         .inline-form {
           display: flex;
           gap: 8px;
-          margin-top: 16px;
-          margin-bottom: 16px;
+          margin-bottom: 20px;
         }
         .inline-form input { flex: 1; }
 
         /* Notifications */
         .notification-item {
-          padding: 12px;
-          border-radius: 10px;
-          margin-top: 12px;
-          background: #fafafa;
+          padding: 16px;
+          border-radius: 12px;
+          margin-bottom: 12px;
+          background: #f9f9f9;
         }
         .notification-item.unread {
-          background: #f0f7ff;
-          border: 1px solid #cce3ff;
+          background: #f0f7ff; /* Light blue for unread */
         }
         .notification-item strong { display: block; font-size: 13px; color: #111; margin-bottom: 4px; }
-        .notification-item p { font-size: 12px; color: #666; margin: 0 0 8px; }
+        .notification-item p { font-size: 13px; color: #666; margin: 0 0 8px; }
 
         /* History Row */
         .history-row {
           display: flex;
           justify-content: space-between;
-          padding: 10px 0;
-          border-bottom: 1px solid #eaeaea;
-          font-size: 12px;
+          padding: 12px 0;
+          border-bottom: 1px solid #f0f0f0;
+          font-size: 13px;
         }
         .history-row:last-child { border-bottom: none; }
         .history-date { color: #888; }
@@ -1004,8 +945,8 @@ export default function AccountPage() {
         .simple-row {
           font-size: 13px;
           color: #444;
-          padding: 8px 0;
-          border-bottom: 1px solid #eaeaea;
+          padding: 10px 0;
+          border-bottom: 1px solid #f0f0f0;
           margin: 0;
         }
         .simple-row:last-child { border-bottom: none; }
@@ -1013,15 +954,14 @@ export default function AccountPage() {
         .empty-state {
           font-size: 13px;
           color: #888;
-          font-style: italic;
           margin: 0;
           padding: 10px 0;
         }
 
         .divider {
           height: 1px;
-          background: #eaeaea;
-          margin: 20px 0;
+          background: #f0f0f0;
+          margin: 24px 0;
         }
 
         .sub-heading {
@@ -1031,10 +971,32 @@ export default function AccountPage() {
           margin: 0 0 12px;
         }
 
+        /* Sign Out Button */
+        .sign-out-wrapper {
+          margin-top: 32px;
+          padding-bottom: 40px;
+        }
+
+        .btn-logout {
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          height: 52px;
+          width: 100%;
+          background: #ffffff;
+          color: #e53935;
+          border: 1px solid #ffcdd2;
+          border-radius: 999px;
+          font-size: 14px;
+          font-weight: 600;
+          cursor: pointer;
+          transition: background 0.2s;
+        }
+        .btn-logout:hover { background: #fff0f0; }
+
         @media (max-width: 600px) {
           .form-grid { grid-template-columns: 1fr; }
-          .menu-header { padding: 16px; }
-          .menu-content { padding: 0 16px 16px; }
+          .account-page { padding-top: 24px; }
         }
 
         /* Loading Screen */
@@ -1043,7 +1005,7 @@ export default function AccountPage() {
           display: flex;
           align-items: center;
           justify-content: center;
-          background: #fafafa;
+          background: #ffffff;
         }
         .account-loader {
           display: flex;
@@ -1052,8 +1014,8 @@ export default function AccountPage() {
           gap: 8px;
         }
         .account-loader span {
-          width: 10px;
-          height: 10px;
+          width: 8px;
+          height: 8px;
           background: #111;
           border-radius: 50%;
           display: inline-block;
