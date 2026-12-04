@@ -1,5 +1,5 @@
 import Head from 'next/head';
-import { FormEvent, useEffect, useState } from 'react';
+import { FormEvent, useEffect, useState, useMemo } from 'react';
 import { useRouter } from 'next/router';
 import { accountRequest, useAuth } from '../components/auth/AuthProvider';
 import { useCurrency } from '../components/currency/CurrencyProvider';
@@ -42,10 +42,21 @@ const orderMoney = (order: any) => {
   return `${checkout.currency || 'USD'} ${Number(checkout.total_amount).toFixed(2)}`;
 };
 
-// SVG Icons (Minimal & Clean)
+// Country Code to Flag Emoji Converter
+const getFlagEmoji = (countryCode: string) => {
+  if (!countryCode) return '🌐';
+  const codePoints = countryCode
+    .toUpperCase()
+    .split('')
+    .map(char => 127397 + char.charCodeAt());
+  return String.fromCodePoint(...codePoints);
+};
+
+// SVG Icons
 const IconUser = () => <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>;
 const IconPhone = () => <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"></path></svg>;
 const IconCalendar = () => <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>;
+const IconGlobe = () => <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="2" y1="12" x2="22" y2="12"></line><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path></svg>;
 const IconLocation = () => <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path><circle cx="12" cy="10" r="3"></circle></svg>;
 const IconSettings = () => <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>;
 const IconOrder = () => <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"></path><line x1="3" y1="6" x2="21" y2="6"></line><path d="M16 10a4 4 0 0 1-8 0"></path></svg>;
@@ -58,6 +69,50 @@ const IconChevron = ({ isOpen }: { isOpen: boolean }) => (
   </svg>
 );
 
+// Flag Rain Confetti Component
+const FlagRain = ({ flag }: { flag: string }) => {
+  const [drops, setDrops] = useState<any[]>([]);
+
+  useEffect(() => {
+    // Generate 40 random drops
+    const newDrops = Array.from({ length: 40 }).map((_, i) => ({
+      id: i,
+      left: Math.random() * 100, // Random horizontal position (0-100%)
+      delay: Math.random() * 2, // Random delay before falling (0-2s)
+      duration: 2.5 + Math.random() * 2.5, // Random fall speed (2.5s - 5s)
+      size: 16 + Math.random() * 24, // Random size (16px - 40px)
+      rotation: Math.random() * 360,
+    }));
+    setDrops(newDrops);
+
+    // Clear drops after 5 seconds to clean up
+    const timer = setTimeout(() => setDrops([]), 6000);
+    return () => clearTimeout(timer);
+  }, [flag]);
+
+  if (!drops.length) return null;
+
+  return (
+    <div className="flag-rain-container" aria-hidden="true">
+      {drops.map((drop) => (
+        <div
+          key={drop.id}
+          className="falling-flag"
+          style={{
+            left: `${drop.left}%`,
+            animationDelay: `${drop.delay}s`,
+            animationDuration: `${drop.duration}s`,
+            fontSize: `${drop.size}px`,
+            transform: `rotate(${drop.rotation}deg)`,
+          }}
+        >
+          {flag}
+        </div>
+      ))}
+    </div>
+  );
+};
+
 export default function AccountPage() {
   const router = useRouter();
   const { user, loading, signOut, token } = useAuth();
@@ -68,10 +123,10 @@ export default function AccountPage() {
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
   
-  // UI State: Toggle between Read-Only Profile and Edit Settings
+  // UI State
   const [isSettingsMode, setIsSettingsMode] = useState(false);
-  // Default is null so nothing is open automatically
   const [openSection, setOpenSection] = useState<string | null>(null);
+  const [showConfetti, setShowConfetti] = useState(false); // Control Flag Rain
 
   const [profile, setProfile] = useState({ first_name: '', last_name: '', phone_number: '', country_code: '' });
   const [settings, setSettings] = useState({ country_code: 'BD', preferred_language: 'en', preferred_currency: 'USD', timezone: 'UTC' });
@@ -93,6 +148,9 @@ export default function AccountPage() {
       const country = countries.find((item) => item.country_code === preferredCountry);
       setSettings({ ...nextSettings, country_code: preferredCountry, preferred_currency: country?.currency_code || nextSettings.preferred_currency || 'USD' });
       if (country) selectCountry(country.country_code);
+      
+      // Trigger Flag Rain after data loads
+      setTimeout(() => setShowConfetti(true), 500);
     } catch (err: any) {
       setError(err.message);
     } finally {
@@ -111,6 +169,13 @@ export default function AccountPage() {
     if (country) selectCountry(country.country_code);
     if (country && settings.preferred_currency !== country.currency_code) setSettings((current) => ({ ...current, preferred_currency: country.currency_code }));
   }, [countries, settings.country_code, selectCountry]);
+
+  // Get Selected Country Data & Flag
+  const selectedCountry = useMemo(() => {
+    return countries.find((c) => c.country_code === settings.country_code) || null;
+  }, [countries, settings.country_code]);
+  
+  const countryFlag = getFlagEmoji(settings.country_code);
 
   const chooseCountry = (countryCode: string) => {
     const country = countries.find((item) => item.country_code === countryCode);
@@ -196,8 +261,10 @@ export default function AccountPage() {
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
         <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
       </Head>
+
+      {/* Flag Rain Animation Overlay */}
+      {showConfetti && <FlagRain flag={countryFlag} />}
       
-      {/* Increased top padding to avoid header overlap */}
       <main className="account-page">
         <div className="account-container">
           
@@ -254,6 +321,18 @@ export default function AccountPage() {
                   <div className="info-value">{orderDate(data.user?.created_at)}</div>
                 </div>
 
+                {/* NEW: Country Row with Flag */}
+                <div className="info-row">
+                  <div className="info-left">
+                    <div className="info-icon"><IconGlobe /></div>
+                    <div className="info-label">Country</div>
+                  </div>
+                  <div className="info-value flex-value">
+                    <span className="country-flag">{countryFlag}</span>
+                    {selectedCountry?.country_name || 'Not set'}
+                  </div>
+                </div>
+
                 <div className="info-row address-header-row">
                   <div className="info-left">
                     <div className="info-icon"><IconLocation /></div>
@@ -288,7 +367,7 @@ export default function AccountPage() {
             </div>
           ) : (
             /* =========================================
-               SETTINGS VIEW (Simplified)
+               SETTINGS VIEW
                ========================================= */
             <div className="settings-view">
               
@@ -300,7 +379,6 @@ export default function AccountPage() {
                 <h2>Settings</h2>
               </div>
 
-              {/* Simple Clean Menu */}
               <div className="account-menu">
                 
                 {/* 1. Personal Details */}
@@ -611,7 +689,6 @@ export default function AccountPage() {
           background: #ffffff;
           color: #18181b;
           font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-          /* Increased padding-top to avoid header overlap */
           padding: 100px 16px 60px; 
           display: flex;
           justify-content: center;
@@ -621,6 +698,35 @@ export default function AccountPage() {
         .account-container {
           width: 100%;
           max-width: 520px;
+        }
+
+        /* =========================================
+           FLAG RAIN ANIMATION
+           ========================================= */
+        .flag-rain-container {
+          position: fixed;
+          top: 0;
+          left: 0;
+          width: 100vw;
+          height: 100vh;
+          pointer-events: none;
+          z-index: 9999;
+          overflow: hidden;
+        }
+
+        .falling-flag {
+          position: absolute;
+          top: -50px;
+          animation-name: fall;
+          animation-timing-function: linear;
+          animation-fill-mode: forwards;
+          opacity: 0.9;
+        }
+
+        @keyframes fall {
+          to {
+            transform: translateY(110vh) rotate(360deg);
+          }
         }
 
         /* Profile Header */
@@ -687,7 +793,7 @@ export default function AccountPage() {
         .alert-message.error { background: #fef2f2; color: #b91c1c; }
 
         /* =========================================
-           READ-ONLY VIEW (ছবির মতো)
+           READ-ONLY VIEW
            ========================================= */
         .read-only-view {
           width: 100%;
@@ -754,6 +860,17 @@ export default function AccountPage() {
           text-align: right;
           max-width: 50%;
           word-break: break-word;
+        }
+
+        .flex-value {
+          display: flex;
+          align-items: center;
+          gap: 8px;
+        }
+
+        .country-flag {
+          font-size: 20px;
+          line-height: 1;
         }
 
         /* Address Box Specifics */
@@ -874,14 +991,14 @@ export default function AccountPage() {
         .account-menu {
           display: flex;
           flex-direction: column;
-          gap: 8px; /* Smaller gap */
+          gap: 8px;
         }
 
         .menu-section {
           background: #ffffff;
           border-radius: 16px;
           overflow: hidden;
-          border: 1px solid #f0f0f0; /* Simpler border */
+          border: 1px solid #f0f0f0;
           transition: all 0.2s ease;
         }
         
