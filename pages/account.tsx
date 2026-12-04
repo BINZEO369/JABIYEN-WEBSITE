@@ -79,7 +79,8 @@ export default function AccountPage() {
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
   
-  const [isSettingsMode, setIsSettingsMode] = useState(false);
+  // Replaced isSettingsMode with viewMode for better navigation
+  const [viewMode, setViewMode] = useState<'profile' | 'settings' | 'orders'>('profile');
   const [openSection, setOpenSection] = useState<string | null>(null);
 
   const [profile, setProfile] = useState({ first_name: '', last_name: '', phone_number: '', country_code: '' });
@@ -226,7 +227,10 @@ export default function AccountPage() {
           {message && <div className="alert-message success">{message}</div>}
           {error && <div className="alert-message error">{error}</div>}
 
-          {!isSettingsMode ? (
+          {/* =========================================
+              VIEW 1: PROFILE (READ-ONLY)
+             ========================================= */}
+          {viewMode === 'profile' && (
             <div className="read-only-view">
               <div className="banner-wrapper">
                 <img src="/accountbanner.png" alt="Account Banner" className="account-banner-img" />
@@ -268,7 +272,6 @@ export default function AccountPage() {
                   </div>
                 </div>
 
-                {/* New Row: Orders Count */}
                 <div className="info-row">
                   <div className="info-left">
                     <div className="info-icon"><IconOrder /></div>
@@ -298,8 +301,11 @@ export default function AccountPage() {
               </div>
 
               <div className="read-only-actions">
-                <button className="btn-settings" onClick={() => setIsSettingsMode(true)}>
+                <button className="btn-settings" onClick={() => setViewMode('settings')}>
                   <IconSettings /> Manage Settings
+                </button>
+                <button className="btn-secondary-action" onClick={() => setViewMode('orders')}>
+                  <IconOrder /> See My Orders
                 </button>
                 <button className="btn-logout" onClick={() => { signOut(); router.replace('/sign-in'); }}>
                   Sign out
@@ -307,11 +313,15 @@ export default function AccountPage() {
               </div>
 
             </div>
-          ) : (
+          )}
+
+          {/* =========================================
+              VIEW 2: SETTINGS
+             ========================================= */}
+          {viewMode === 'settings' && (
             <div className="settings-view">
-              
               <div className="settings-header">
-                <button className="back-btn" onClick={() => setIsSettingsMode(false)}>
+                <button className="back-btn" onClick={() => setViewMode('profile')}>
                   <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M15 18l-6-6 6-6" /></svg>
                   Back to Profile
                 </button>
@@ -492,47 +502,7 @@ export default function AccountPage() {
                   </div>
                 </div>
 
-                {/* 4. Order History */}
-                <div className={`menu-section ${openSection === 'orders' ? 'is-open' : ''}`}>
-                  <button className="menu-header" onClick={() => toggleSection('orders')}>
-                    <div className="menu-title"><span className="icon-wrap"><IconOrder /></span> <span>Order History</span></div>
-                    <IconChevron isOpen={openSection === 'orders'} />
-                  </button>
-                  <div className="menu-content-wrapper">
-                    <div className="menu-content">
-                      {data.orders.length ? (
-                        <div className="order-list">
-                          {data.orders.map((order) => (
-                            <div className="order-item" key={order.id}>
-                              <div className="order-header">
-                                <strong>#{order.order_number || order.id.slice(0, 8)}</strong>
-                                <span className="status-tag">{orderStatusLabel(order.status)}</span>
-                              </div>
-                              <p className="order-meta">
-                                Placed {orderDate(order.created_at)} {orderMoney(order) ? `· ${orderMoney(order)}` : ''} · {order.items.length} {order.items.length === 1 ? 'item' : 'items'}
-                              </p>
-                              {order.items.length > 0 && (
-                                <p className="order-items">
-                                  {order.items.slice(0, 3).map((item: any) => `${item.product_name}${item.quantity > 1 ? ` × ${item.quantity}` : ''}`).join(' · ')}
-                                  {order.items.length > 3 ? ` · +${order.items.length - 3} more` : ''}
-                                </p>
-                              )}
-                              {order.status_history.length > 0 && (
-                                <p className="order-meta">
-                                  Latest: {orderStatusLabel(order.status_history[order.status_history.length - 1].to_status)} on {orderDate(order.status_history[order.status_history.length - 1].created_at)}
-                                </p>
-                              )}
-                            </div>
-                          ))}
-                        </div>
-                      ) : (
-                        <p className="empty-state">You have not placed any orders yet.</p>
-                      )}
-                    </div>
-                  </div>
-                </div>
-
-                {/* 5. Wishlists */}
+                {/* 4. Wishlists */}
                 <div className={`menu-section ${openSection === 'wishlists' ? 'is-open' : ''}`}>
                   <button className="menu-header" onClick={() => toggleSection('wishlists')}>
                     <div className="menu-title"><span className="icon-wrap"><IconHeart /></span> <span>Wishlists & Saved Items</span></div>
@@ -557,7 +527,7 @@ export default function AccountPage() {
                   </div>
                 </div>
 
-                {/* 6. Notifications */}
+                {/* 5. Notifications */}
                 <div className={`menu-section ${openSection === 'notifications' ? 'is-open' : ''}`}>
                   <button className="menu-header" onClick={() => toggleSection('notifications')}>
                     <div className="menu-title"><span className="icon-wrap"><IconBell /></span> <span>Notifications</span></div>
@@ -576,7 +546,7 @@ export default function AccountPage() {
                   </div>
                 </div>
 
-                {/* 7. Security */}
+                {/* 6. Security */}
                 <div className={`menu-section ${openSection === 'security' ? 'is-open' : ''}`}>
                   <button className="menu-header" onClick={() => toggleSection('security')}>
                     <div className="menu-title"><span className="icon-wrap"><IconShield /></span> <span>Security & Sessions</span></div>
@@ -615,6 +585,59 @@ export default function AccountPage() {
                   </div>
                 </div>
 
+              </div>
+            </div>
+          )}
+
+          {/* =========================================
+              VIEW 3: ORDERS
+             ========================================= */}
+          {viewMode === 'orders' && (
+            <div className="orders-view">
+              <div className="settings-header">
+                <button className="back-btn" onClick={() => setViewMode('profile')}>
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M15 18l-6-6 6-6" /></svg>
+                  Back to Profile
+                </button>
+                <h2>My Orders</h2>
+              </div>
+
+              <div className="account-menu">
+                <div className="menu-section is-open" style={{ border: 'none', boxShadow: 'none' }}>
+                  <div className="menu-content" style={{ padding: 0 }}>
+                    {data.orders.length ? (
+                      <div className="order-list">
+                        {data.orders.map((order) => (
+                          <div className="order-item" key={order.id}>
+                            <div className="order-header">
+                              <strong>#{order.order_number || order.id.slice(0, 8)}</strong>
+                              <span className="status-tag">{orderStatusLabel(order.status)}</span>
+                            </div>
+                            <p className="order-meta">
+                              Placed {orderDate(order.created_at)} {orderMoney(order) ? `· ${orderMoney(order)}` : ''} · {order.items.length} {order.items.length === 1 ? 'item' : 'items'}
+                            </p>
+                            {order.items.length > 0 && (
+                              <p className="order-items">
+                                {order.items.slice(0, 3).map((item: any) => `${item.product_name}${item.quantity > 1 ? ` × ${item.quantity}` : ''}`).join(' · ')}
+                                {order.items.length > 3 ? ` · +${order.items.length - 3} more` : ''}
+                              </p>
+                            )}
+                            {order.status_history.length > 0 && (
+                              <p className="order-meta">
+                                Latest: {orderStatusLabel(order.status_history[order.status_history.length - 1].to_status)} on {orderDate(order.status_history[order.status_history.length - 1].created_at)}
+                              </p>
+                            )}
+                          </div>
+                        ))}
+                      </div>
+                    ) : (
+                      <div className="empty-orders-box">
+                        <IconOrder />
+                        <p>You have not placed any orders yet.</p>
+                      </div>
+                    )}
+                  </div>
+                </div>
               </div>
             </div>
           )}
@@ -842,7 +865,28 @@ export default function AccountPage() {
           background: #3f3f46;
         }
 
-        .settings-view {
+        .btn-secondary-action {
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          gap: 8px;
+          width: 100%;
+          height: 52px;
+          background: #f4f4f5;
+          color: #18181b;
+          border-radius: 999px;
+          font-size: 15px;
+          font-weight: 600;
+          border: none;
+          cursor: pointer;
+          transition: background 0.2s;
+        }
+        
+        .btn-secondary-action:hover {
+          background: #e4e4e7;
+        }
+
+        .settings-view, .orders-view {
           width: 100%;
         }
 
@@ -1139,6 +1183,7 @@ export default function AccountPage() {
           margin-top: 8px;
         }
 
+        /* Orders View */
         .order-list {
           display: flex;
           flex-direction: column;
@@ -1180,6 +1225,29 @@ export default function AccountPage() {
           color: #3f3f46;
           margin: 0;
           line-height: 1.6;
+        }
+
+        .empty-orders-box {
+          display: flex;
+          flex-direction: column;
+          align-items: center;
+          justify-content: center;
+          padding: 60px 20px;
+          background: #f9f9f9;
+          border-radius: 16px;
+          color: #a1a1aa;
+          text-align: center;
+        }
+        
+        .empty-orders-box svg {
+          margin-bottom: 16px;
+          opacity: 0.5;
+        }
+        
+        .empty-orders-box p {
+          margin: 0;
+          font-size: 14px;
+          font-weight: 500;
         }
 
         .list-item {
