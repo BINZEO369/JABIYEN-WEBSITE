@@ -1,5 +1,5 @@
 import Head from 'next/head';
-import { FormEvent, useEffect, useState, useRef } from 'react';
+import { FormEvent, useEffect, useState } from 'react';
 import { useRouter } from 'next/router';
 import { accountRequest, useAuth } from '../components/auth/AuthProvider';
 import { useCurrency } from '../components/currency/CurrencyProvider';
@@ -81,8 +81,6 @@ export default function AccountPage() {
   
   const [isSettingsMode, setIsSettingsMode] = useState(false);
   const [openSection, setOpenSection] = useState<string | null>(null);
-  const [confetti, setConfetti] = useState<any[]>([]);
-  const hasFiredConfetti = useRef(false);
 
   const [profile, setProfile] = useState({ first_name: '', last_name: '', phone_number: '', country_code: '' });
   const [settings, setSettings] = useState({ country_code: 'BD', preferred_language: 'en', preferred_currency: 'USD', timezone: 'UTC' });
@@ -122,30 +120,6 @@ export default function AccountPage() {
     if (country) selectCountry(country.country_code);
     if (country && settings.preferred_currency !== country.currency_code) setSettings((current) => ({ ...current, preferred_currency: country.currency_code }));
   }, [countries, settings.country_code, selectCountry]);
-
-  // Confetti Effect Logic
-  useEffect(() => {
-    if (!dataLoading && data.user && !hasFiredConfetti.current) {
-      hasFiredConfetti.current = true;
-      const flag = getFlagEmoji(settings.country_code || profile.country_code);
-      
-      // Generate random particles
-      const particles = Array.from({ length: 40 }).map((_, i) => ({
-        id: i,
-        left: Math.random() * 100, // 0% to 100% width
-        animationDuration: 2.5 + Math.random() * 2.5, // Between 2.5s and 5s
-        animationDelay: Math.random() * 1.5, // Random delay up to 1.5s
-        size: 16 + Math.random() * 20, // Flag size
-        content: flag,
-      }));
-      
-      setConfetti(particles);
-
-      // Clear confetti after 6 seconds
-      const timer = setTimeout(() => setConfetti([]), 6000);
-      return () => clearTimeout(timer);
-    }
-  }, [dataLoading, data.user, settings.country_code, profile.country_code]);
 
   const chooseCountry = (countryCode: string) => {
     const country = countries.find((item) => item.country_code === countryCode);
@@ -234,26 +208,6 @@ export default function AccountPage() {
         <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
       </Head>
       
-      {/* Confetti Overlay */}
-      {confetti.length > 0 && (
-        <div className="confetti-container">
-          {confetti.map((particle) => (
-            <span
-              key={particle.id}
-              className="flag-particle"
-              style={{
-                left: `${particle.left}%`,
-                animationDuration: `${particle.animationDuration}s`,
-                animationDelay: `${particle.animationDelay}s`,
-                fontSize: `${particle.size}px`,
-              }}
-            >
-              {particle.content}
-            </span>
-          ))}
-        </div>
-      )}
-
       <main className="account-page">
         <div className="account-container">
           
@@ -303,7 +257,6 @@ export default function AccountPage() {
                   <div className="info-value">{orderDate(data.user?.created_at)}</div>
                 </div>
 
-                {/* New Row: Country with Flag */}
                 <div className="info-row">
                   <div className="info-left">
                     <div className="info-icon"><IconGlobe /></div>
@@ -313,6 +266,15 @@ export default function AccountPage() {
                     <span style={{ marginRight: '8px', fontSize: '1.2rem' }}>{userFlag}</span>
                     {userCountryName}
                   </div>
+                </div>
+
+                {/* New Row: Orders Count */}
+                <div className="info-row">
+                  <div className="info-left">
+                    <div className="info-icon"><IconOrder /></div>
+                    <div className="info-label">Orders</div>
+                  </div>
+                  <div className="info-value">{data.orders.length} {data.orders.length === 1 ? 'order' : 'orders'}</div>
                 </div>
 
                 <div className="info-row address-header-row">
@@ -661,38 +623,6 @@ export default function AccountPage() {
       </main>
 
       <style jsx>{`
-        /* Confetti Animation Styles */
-        .confetti-container {
-          position: fixed;
-          top: 0;
-          left: 0;
-          width: 100vw;
-          height: 100vh;
-          pointer-events: none; /* Allows clicking through */
-          z-index: 9999;
-          overflow: hidden;
-        }
-
-        .flag-particle {
-          position: absolute;
-          top: -50px;
-          animation-name: fall;
-          animation-timing-function: linear;
-          animation-fill-mode: forwards;
-        }
-
-        @keyframes fall {
-          0% {
-            transform: translateY(0) rotate(0deg);
-            opacity: 1;
-          }
-          100% {
-            transform: translateY(110vh) rotate(360deg);
-            opacity: 0;
-          }
-        }
-
-        /* Existing Styles */
         .account-page {
           min-height: 100vh;
           background: #ffffff;
