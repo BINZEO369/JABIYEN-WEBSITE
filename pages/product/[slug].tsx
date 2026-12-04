@@ -5,6 +5,7 @@ import Link from 'next/link';
 import Head from 'next/head';
 import { useCartState } from '../../components/layout/CartDrawer';
 import { useCurrency } from '../../components/currency/CurrencyProvider';
+import { accountRequest, useAuth } from '../../components/auth/AuthProvider';
 
 const API_BASE = '/api';
 
@@ -318,6 +319,7 @@ export default function ProductPage() {
   const { slug } = router.query;
   const { addToCart } = useCartState();
   const { formatMoney } = useCurrency();
+  const { user, token } = useAuth();
 
   const [currentProduct, setCurrentProduct] = useState(null);
   const [allProducts, setAllProducts] = useState([]);
@@ -335,6 +337,8 @@ export default function ProductPage() {
   const [isZoomed, setIsZoomed] = useState(false);
   const [zoomOrigin, setZoomOrigin] = useState({ x: 50, y: 50 });
   const [wishlist, setWishlist] = useState([]);
+  const [wishlistId, setWishlistId] = useState(null);
+  const [wishlistItems, setWishlistItems] = useState([]);
   const [toast, setToast] = useState(null);
   const [loading, setLoading] = useState(true);
   const [notFound, setNotFound] = useState(false);
@@ -349,31 +353,57 @@ export default function ProductPage() {
   }, []);
 
   useEffect(() => {
-    if (typeof window === 'undefined') return;
-    try {
-      const saved = JSON.parse(localStorage.getItem('jayen_wishlist') || '[]');
-      setWishlist(saved);
-    } catch {
-      setWishlist([]);
-    }
-  }, []);
+    let cancelled = false;
+    const loadWishlist = async () => {
+      if (user && token) {
+        try {
+          const result = await accountRequest('account/wishlists', {}, token);
+          const list = result.data?.[0] || null;
+          if (!cancelled) {
+            setWishlistId(list?.id || null);
+            setWishlistItems(list?.user_wishlist_items || []);
+            const ids = (list?.user_wishlist_items || []).map((item) => item.product_id);
+            setWishlist(ids);
+            try { localStorage.setItem('jabiyen_wish', JSON.stringify(ids)); window.dispatchEvent(new CustomEvent('wishlistUpdated', { detail: ids })); } catch {}
+          }
+          return;
+        } catch (error) {
+          console.error('Account wishlist load failed:', error);
+        }
+      }
+      if (typeof window === 'undefined') return;
+      try { if (!cancelled) setWishlist(JSON.parse(localStorage.getItem('jayen_wishlist') || '[]')); } catch { if (!cancelled) setWishlist([]); }
+    };
+    loadWishlist();
+    return () => { cancelled = true; };
+  }, [user, token]);
 
   const toggleWishlist = useCallback(
-    (productId) => {
-      let updated;
-      if (wishlist.includes(productId)) {
-        updated = wishlist.filter((id) => id !== productId);
-        showToast('Removed from wishlist');
-      } else {
-        updated = [...wishlist, productId];
-        showToast('Added to wishlist');
+    async (productId) => {
+      if (user && token && wishlistId) {
+        try {
+          const existing = wishlistItems.find((item) => Number(item.product_id) === Number(productId));
+          if (existing) {
+            await accountRequest(`account/wishlists/${wishlistId}/items/${existing.id}`, { method: 'DELETE' }, token);
+            setWishlistItems((items) => items.filter((item) => item.id !== existing.id));
+            setWishlist((ids) => { const next = ids.filter((id) => Number(id) !== Number(productId)); try { localStorage.setItem('jabiyen_wish', JSON.stringify(next)); window.dispatchEvent(new CustomEvent('wishlistUpdated', { detail: next })); } catch {} return next; });
+            showToast('Removed from wishlist');
+          } else {
+            const result = await accountRequest(`account/wishlists/${wishlistId}/items`, { method: 'POST', body: JSON.stringify({ product_id: productId }) }, token);
+            const item = result.data;
+            setWishlistItems((items) => [...items, item]);
+            setWishlist((ids) => { const next = [...ids, productId]; try { localStorage.setItem('jabiyen_wish', JSON.stringify(next)); window.dispatchEvent(new CustomEvent('wishlistUpdated', { detail: next })); } catch {} return next; });
+            showToast('Added to wishlist');
+          }
+        } catch (error) { showToast('Could not update wishlist', 'error'); }
+        return;
       }
+      const updated = wishlist.includes(productId) ? wishlist.filter((id) => id !== productId) : [...wishlist, productId];
       setWishlist(updated);
-      if (typeof window !== 'undefined') {
-        localStorage.setItem('jayen_wishlist', JSON.stringify(updated));
-      }
+      if (typeof window !== 'undefined') { localStorage.setItem('jayen_wishlist', JSON.stringify(updated)); localStorage.setItem('jabiyen_wish', JSON.stringify(updated)); window.dispatchEvent(new CustomEvent('wishlistUpdated', { detail: updated })); }
+      showToast(wishlist.includes(productId) ? 'Removed from wishlist' : 'Added to wishlist');
     },
-    [wishlist, showToast]
+    [wishlist, wishlistId, wishlistItems, user, token, showToast]
   );
 
   const getVariant = useCallback(

@@ -41,11 +41,14 @@ export function saveWishlist() {
 
 export function useCartState() {
   const [cart, setCart] = useState<CartItem[]>(cartData);
+  const [wishlist, setWishlist] = useState<(number | string)[]>(wishlistData);
   
   useEffect(() => {
     const handler = (e: Event) => setCart([...(e as CustomEvent<CartItem[]>).detail]);
+    const wishlistHandler = (e: Event) => setWishlist([...(e as CustomEvent<(number | string)[]>).detail]);
     window.addEventListener('cartUpdated', handler);
-    return () => window.removeEventListener('cartUpdated', handler);
+    window.addEventListener('wishlistUpdated', wishlistHandler);
+    return () => { window.removeEventListener('cartUpdated', handler); window.removeEventListener('wishlistUpdated', wishlistHandler); };
   }, []);
 
   const addToCart = (productId: number | string, options: Partial<CartItem> = {}) => {
@@ -132,7 +135,7 @@ export function useCartState() {
 
   return {
     cart,
-    wishlist: wishlistData,
+    wishlist,
     addToCart,
     removeFromCart,
     updateQuantity,
