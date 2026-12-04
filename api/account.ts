@@ -249,6 +249,15 @@ export async function handleAccountRequest(req: RequestLike, res: ResponseLike, 
       const changes = addressChanges(req.body || {});
       const payload: Record<string, any> = { ...changes, user_id: userId, address_type: id(req.body?.address_type) || 'shipping', is_default: req.body?.is_default === true };
       if (!payload.country || !payload.city || !payload.street_address) return send(res, 422, { success: false, error: 'Country, city and street address are required.' });
+      const requestedCountryCode = id(req.body?.country_code).toUpperCase();
+      const countryQuery = db.from('countries').select('country_code,country_name').eq('is_active', true);
+      const { data: country, error: countryError } = requestedCountryCode
+        ? await countryQuery.eq('country_code', requestedCountryCode).maybeSingle()
+        : await countryQuery.ilike('country_name', id(req.body?.country)).maybeSingle();
+      if (countryError) throw countryError;
+      if (!country) return send(res, 422, { success: false, error: 'Please select a valid delivery country.' });
+      payload.country_code = country.country_code;
+      payload.country = country.country_name;
       const { count, error: countError } = await db.from('user_addresses').select('id', { count: 'exact', head: true }).eq('user_id', userId);
       if (countError) throw countError;
       if ((count || 0) >= 2) return send(res, 409, { success: false, code: 'ADDRESS_LIMIT_REACHED', error: 'You can save up to 2 delivery addresses. Remove one before adding another.' });
