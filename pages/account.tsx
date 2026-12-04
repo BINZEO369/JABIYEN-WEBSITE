@@ -42,7 +42,7 @@ const orderMoney = (order: any) => {
   return `${checkout.currency || 'USD'} ${Number(checkout.total_amount).toFixed(2)}`;
 };
 
-// SVG Icons (Read-only view & Settings)
+// SVG Icons (Minimal & Clean)
 const IconUser = () => <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>;
 const IconPhone = () => <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"></path></svg>;
 const IconCalendar = () => <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>;
@@ -70,7 +70,8 @@ export default function AccountPage() {
   
   // UI State: Toggle between Read-Only Profile and Edit Settings
   const [isSettingsMode, setIsSettingsMode] = useState(false);
-  const [openSection, setOpenSection] = useState<string | null>('personal');
+  // Default is null so nothing is open automatically
+  const [openSection, setOpenSection] = useState<string | null>(null);
 
   const [profile, setProfile] = useState({ first_name: '', last_name: '', phone_number: '', country_code: '' });
   const [settings, setSettings] = useState({ country_code: 'BD', preferred_language: 'en', preferred_currency: 'USD', timezone: 'UTC' });
@@ -196,6 +197,7 @@ export default function AccountPage() {
         <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
       </Head>
       
+      {/* Increased top padding to avoid header overlap */}
       <main className="account-page">
         <div className="account-container">
           
@@ -217,7 +219,7 @@ export default function AccountPage() {
 
           {!isSettingsMode ? (
             /* =========================================
-               READ-ONLY PROFILE VIEW (ছবির মতো ডিজাইন)
+               READ-ONLY PROFILE VIEW
                ========================================= */
             <div className="read-only-view">
               
@@ -286,7 +288,7 @@ export default function AccountPage() {
             </div>
           ) : (
             /* =========================================
-               SETTINGS VIEW (এডিট / ডিলিট করার জন্য)
+               SETTINGS VIEW (Simplified)
                ========================================= */
             <div className="settings-view">
               
@@ -298,6 +300,7 @@ export default function AccountPage() {
                 <h2>Settings</h2>
               </div>
 
+              {/* Simple Clean Menu */}
               <div className="account-menu">
                 
                 {/* 1. Personal Details */}
@@ -608,7 +611,8 @@ export default function AccountPage() {
           background: #ffffff;
           color: #18181b;
           font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-          padding: 40px 16px 60px;
+          /* Increased padding-top to avoid header overlap */
+          padding: 100px 16px 60px; 
           display: flex;
           justify-content: center;
           -webkit-font-smoothing: antialiased;
@@ -762,7 +766,7 @@ export default function AccountPage() {
           background: #f8f8f8;
           padding: 16px 20px;
           border-radius: 12px;
-          margin: 0 0 24px 40px; /* Indented to align with labels */
+          margin: 0 0 24px 40px;
         }
 
         .address-box-header {
@@ -828,7 +832,7 @@ export default function AccountPage() {
         }
 
         /* =========================================
-           SETTINGS VIEW
+           SETTINGS VIEW (Simplified)
            ========================================= */
         .settings-view {
           width: 100%;
@@ -866,25 +870,23 @@ export default function AccountPage() {
           letter-spacing: -0.5px;
         }
 
-        /* Menu Sections (Accordion) */
+        /* Clean Menu Sections */
         .account-menu {
           display: flex;
           flex-direction: column;
-          gap: 12px;
+          gap: 8px; /* Smaller gap */
         }
 
         .menu-section {
           background: #ffffff;
-          border-radius: 20px;
+          border-radius: 16px;
           overflow: hidden;
-          border: 1px solid #f4f4f5;
-          box-shadow: 0 2px 10px rgba(0,0,0,0.02);
-          transition: all 0.3s ease;
+          border: 1px solid #f0f0f0; /* Simpler border */
+          transition: all 0.2s ease;
         }
         
         .menu-section.is-open {
           border-color: #e4e4e7;
-          box-shadow: 0 4px 20px rgba(0,0,0,0.04);
         }
 
         .menu-header {
@@ -892,7 +894,7 @@ export default function AccountPage() {
           align-items: center;
           justify-content: space-between;
           width: 100%;
-          padding: 18px 20px;
+          padding: 16px 20px;
           background: transparent;
           border: none;
           cursor: pointer;
@@ -904,7 +906,7 @@ export default function AccountPage() {
           align-items: center;
           gap: 16px;
           font-size: 15px;
-          font-weight: 600;
+          font-weight: 500;
           color: #18181b;
         }
 
@@ -912,17 +914,7 @@ export default function AccountPage() {
           display: flex;
           align-items: center;
           justify-content: center;
-          width: 36px;
-          height: 36px;
-          border-radius: 10px;
-          background: #f4f4f5;
           color: #18181b;
-          transition: background 0.3s ease;
-        }
-
-        .menu-section.is-open .icon-wrap {
-          background: #18181b;
-          color: #ffffff;
         }
 
         /* Smooth Accordion Animation */
@@ -976,7 +968,7 @@ export default function AccountPage() {
           border-radius: 12px;
           font-size: 14px;
           font-family: inherit;
-          background: #f4f4f5;
+          background: #f9f9f9;
           color: #18181b;
           outline: none;
           transition: all 0.2s ease;
@@ -1116,7 +1108,7 @@ export default function AccountPage() {
           gap: 8px;
           padding: 16px;
           border-radius: 16px;
-          background: #f4f4f5;
+          background: #f9f9f9;
         }
 
         .address-info strong {
@@ -1155,7 +1147,7 @@ export default function AccountPage() {
         .order-item {
           padding: 16px;
           border-radius: 16px;
-          background: #f4f4f5;
+          background: #f9f9f9;
         }
 
         .order-header {
@@ -1195,7 +1187,7 @@ export default function AccountPage() {
           justify-content: space-between;
           align-items: center;
           padding: 16px 0;
-          border-bottom: 1px solid #f4f4f5;
+          border-bottom: 1px solid #f0f0f0;
         }
         .list-item:last-child { border-bottom: none; }
         .list-item strong { font-size: 14px; font-weight: 600; color: #18181b; }
@@ -1214,7 +1206,7 @@ export default function AccountPage() {
           padding: 16px;
           border-radius: 16px;
           margin-bottom: 12px;
-          background: #f4f4f5;
+          background: #f9f9f9;
         }
         .notification-item.unread {
           background: #eff6ff;
@@ -1228,7 +1220,7 @@ export default function AccountPage() {
           display: flex;
           justify-content: space-between;
           padding: 14px 0;
-          border-bottom: 1px solid #f4f4f5;
+          border-bottom: 1px solid #f0f0f0;
           font-size: 13px;
           font-weight: 500;
         }
@@ -1240,7 +1232,7 @@ export default function AccountPage() {
           font-weight: 500;
           color: #3f3f46;
           padding: 12px 0;
-          border-bottom: 1px solid #f4f4f5;
+          border-bottom: 1px solid #f0f0f0;
           margin: 0;
         }
         .simple-row:last-child { border-bottom: none; }
@@ -1254,7 +1246,7 @@ export default function AccountPage() {
 
         .divider {
           height: 1px;
-          background: #f4f4f5;
+          background: #f0f0f0;
           margin: 24px 0;
         }
 
@@ -1284,9 +1276,13 @@ export default function AccountPage() {
         }
         .btn-logout:hover { background: #fef2f2; }
 
+        @media (max-width: 768px) {
+          .account-page { padding-top: 80px; }
+        }
+
         @media (max-width: 600px) {
           .form-grid { grid-template-columns: 1fr; }
-          .account-page { padding-top: 24px; }
+          .account-page { padding-top: 80px; padding-left: 16px; padding-right: 16px; }
           .menu-header { padding: 16px; }
           .menu-content { padding: 0 16px; }
           .menu-section.is-open .menu-content { padding: 0 16px 20px; }
