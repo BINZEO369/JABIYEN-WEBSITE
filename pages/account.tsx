@@ -229,40 +229,48 @@ export default function AccountPage() {
               {/* Info List */}
               <div className="info-list">
                 <div className="info-row">
-                  <div className="info-icon"><IconUser /></div>
-                  <div className="info-label">Name</div>
+                  <div className="info-left">
+                    <div className="info-icon"><IconUser /></div>
+                    <div className="info-label">Name</div>
+                  </div>
                   <div className="info-value">{fullName}</div>
                 </div>
 
                 <div className="info-row">
-                  <div className="info-icon"><IconPhone /></div>
-                  <div className="info-label">Phone</div>
+                  <div className="info-left">
+                    <div className="info-icon"><IconPhone /></div>
+                    <div className="info-label">Phone</div>
+                  </div>
                   <div className="info-value">{profile.phone_number || 'Not added'}</div>
                 </div>
 
                 <div className="info-row">
-                  <div className="info-icon"><IconCalendar /></div>
-                  <div className="info-label">Member Since</div>
+                  <div className="info-left">
+                    <div className="info-icon"><IconCalendar /></div>
+                    <div className="info-label">Member Since</div>
+                  </div>
                   <div className="info-value">{orderDate(data.user?.created_at)}</div>
                 </div>
 
-                <div className="info-row address-row-info">
-                  <div className="info-icon"><IconLocation /></div>
-                  <div className="info-label">Addresses</div>
-                  <div className="info-value">
-                    <span className="address-count">{data.addresses.length} saved</span>
-                    {primaryAddress && (
-                      <div className="primary-address-preview">
-                        <strong>
-                          {primaryAddress.address_type === 'shipping' ? 'Home' : primaryAddress.address_type || 'Address'} 
-                          {primaryAddress.is_default && <span className="tag">Primary</span>}
-                        </strong>
-                        <p>{primaryAddress.street_address}{primaryAddress.apartment_suite ? `, ${primaryAddress.apartment_suite}` : ''}</p>
-                        <p>{primaryAddress.city}, {primaryAddress.country} {primaryAddress.postal_code || ''}</p>
-                      </div>
-                    )}
+                <div className="info-row address-header-row">
+                  <div className="info-left">
+                    <div className="info-icon"><IconLocation /></div>
+                    <div className="info-label">Addresses</div>
                   </div>
+                  <div className="info-value">{data.addresses.length} saved</div>
                 </div>
+
+                {/* Primary Address Box (Like Screenshot) */}
+                {primaryAddress && (
+                  <div className="primary-address-box">
+                    <div className="address-box-header">
+                      <strong>{primaryAddress.address_type === 'shipping' ? 'Home' : primaryAddress.address_type || 'Address'}</strong>
+                      {primaryAddress.is_default && <span className="primary-badge">Primary</span>}
+                    </div>
+                    <p>{primaryAddress.street_address}{primaryAddress.apartment_suite ? `, ${primaryAddress.apartment_suite}` : ''}</p>
+                    <p>{primaryAddress.city}, {primaryAddress.country} {primaryAddress.postal_code || ''}</p>
+                  </div>
+                )}
               </div>
 
               {/* Actions */}
@@ -706,6 +714,7 @@ export default function AccountPage() {
         .info-row {
           display: flex;
           align-items: center;
+          justify-content: space-between;
           padding: 20px 0;
           border-bottom: 1px solid #f4f4f5;
         }
@@ -714,11 +723,16 @@ export default function AccountPage() {
           border-bottom: none;
         }
 
+        .info-left {
+          display: flex;
+          align-items: center;
+          gap: 16px;
+        }
+
         .info-icon {
           width: 24px;
           height: 24px;
           color: #a1a1aa;
-          margin-right: 16px;
           display: flex;
           align-items: center;
           justify-content: center;
@@ -728,70 +742,62 @@ export default function AccountPage() {
           font-size: 15px;
           font-weight: 500;
           color: #18181b;
-          flex: 1;
         }
 
         .info-value {
-          font-size: 14px;
+          font-size: 15px;
           color: #71717a;
           text-align: right;
           max-width: 50%;
           word-break: break-word;
         }
 
-        .address-row-info {
-          align-items: flex-start;
+        /* Address Box Specifics */
+        .address-header-row {
+          border-bottom: none;
+          padding-bottom: 12px;
         }
 
-        .address-row-info .info-icon {
-          margin-top: 2px;
-        }
-
-        .address-row-info .info-value {
-          text-align: left;
-          max-width: 100%;
-        }
-
-        .address-count {
-          display: block;
-          color: #71717a;
-          margin-bottom: 12px;
-          font-size: 14px;
-        }
-
-        .primary-address-preview {
+        .primary-address-box {
           background: #f8f8f8;
-          padding: 12px 16px;
+          padding: 16px 20px;
           border-radius: 12px;
-          margin-top: 8px;
+          margin: 0 0 24px 40px; /* Indented to align with labels */
         }
 
-        .primary-address-preview strong {
+        .address-box-header {
           display: flex;
           align-items: center;
           gap: 8px;
-          font-size: 14px;
+          margin-bottom: 8px;
+        }
+
+        .address-box-header strong {
+          font-size: 15px;
           font-weight: 600;
           color: #18181b;
-          margin-bottom: 4px;
         }
 
-        .primary-address-preview p {
-          margin: 0;
-          font-size: 13px;
-          color: #52525b;
-          line-height: 1.5;
-        }
-
-        .tag {
+        .primary-badge {
           font-size: 10px;
           font-weight: 700;
           background: #18181b;
           color: #ffffff;
-          padding: 2px 8px;
+          padding: 3px 10px;
           border-radius: 20px;
           text-transform: uppercase;
           letter-spacing: 0.5px;
+        }
+
+        .primary-address-box p {
+          margin: 0 0 4px;
+          font-size: 14px;
+          color: #52525b;
+          line-height: 1.5;
+        }
+        
+        .primary-address-box p:last-child {
+          margin-bottom: 0;
         }
 
         .read-only-actions {
@@ -1089,7 +1095,7 @@ export default function AccountPage() {
           border-radius: 6px;
         }
 
-        /* Addresses */
+        /* Addresses inside Settings */
         .section-sub-heading {
           font-size: 13px;
           color: #71717a;
@@ -1284,6 +1290,7 @@ export default function AccountPage() {
           .menu-header { padding: 16px; }
           .menu-content { padding: 0 16px; }
           .menu-section.is-open .menu-content { padding: 0 16px 20px; }
+          .primary-address-box { margin-left: 0; }
         }
 
         /* Loading Screen */
