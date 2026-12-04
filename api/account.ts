@@ -10,7 +10,7 @@ const send = (res: ResponseLike, status: number, body: unknown) => { res.status(
 const id = (value: unknown) => String(value || '').trim();
 const safeUser = (user: any) => user ? { id: user.id, email: user.email, phone: user.phone_number, created_at: user.account_created_at, first_name: user.first_name, last_name: user.last_name } : null;
 
-const addressFields = ['address_type', 'full_name', 'phone_number', 'country', 'state_province', 'city', 'street_address', 'apartment_suite', 'postal_code', 'is_default'];
+const addressFields = ['address_type', 'country', 'state_province', 'city', 'street_address', 'apartment_suite', 'postal_code', 'is_default'];
 const addressChanges = (body: any): Record<string, any> => Object.fromEntries(addressFields.filter((field) => body?.[field] !== undefined).map((field) => [field, field === 'is_default' ? body[field] === true : id(body[field]) || null]));
 
 const hashPassword = (password: string) => {
@@ -256,7 +256,7 @@ export async function handleAccountRequest(req: RequestLike, res: ResponseLike, 
     if (req.method === 'POST') {
       const changes = addressChanges(req.body || {});
       const payload: Record<string, any> = { ...changes, user_id: userId, address_type: id(req.body?.address_type) || 'shipping', is_default: req.body?.is_default === true };
-      if (!payload.full_name || !payload.country || !payload.city || !payload.street_address) return send(res, 422, { success: false, error: 'Full name, country, city and street address are required.' });
+      if (!payload.country || !payload.city || !payload.street_address) return send(res, 422, { success: false, error: 'Country, city and street address are required.' });
       const { data: country, error: countryError } = await db.from('countries').select('country_name').eq('is_active', true).ilike('country_name', id(req.body?.country)).maybeSingle();
       if (countryError) throw countryError;
       if (!country) return send(res, 422, { success: false, error: 'Please select a valid delivery country.' });

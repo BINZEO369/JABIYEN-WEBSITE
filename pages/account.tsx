@@ -197,7 +197,7 @@ export default function AccountPage() {
 
         <section className="account-panel account-panel-wide">
           <div className="account-panel-heading"><div><p className="account-eyebrow">ADDRESSES</p><h2>Delivery addresses</h2></div></div>
-          <p className="account-muted">{data.addresses.length} of 2 saved. Recipient name and phone are taken from your profile.</p>
+          <p className="account-muted">{data.addresses.length} of 2 saved.</p>
           {data.addresses.length ? <div className="account-list">{data.addresses.map((item) => <article className="account-list-item" key={item.id}>
             <div><strong>{item.address_type === 'shipping' ? 'Delivery address' : item.address_type || 'Saved address'} {item.is_default && <span className="account-tag">Default</span>}</strong><p>{item.street_address}{item.apartment_suite ? `, ${item.apartment_suite}` : ''}, {item.city}, {item.country} {item.postal_code || ''}</p></div>
             <button className="account-link-button" onClick={() => remove(`account/addresses/${item.id}`)}>Remove</button>
