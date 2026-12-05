@@ -74,7 +74,7 @@ export default function PaymentPage() {
       sessionStorage.setItem(SNAPSHOT, JSON.stringify({ order, display_items: draft.display_items, address }));
       sessionStorage.removeItem(DRAFT);
       clearCart();
-      await router.push(`/order-confirmation?order=${encodeURIComponent(order.order_number)}`);
+      await router.push(`/order-pending?order=${encodeURIComponent(order.order_number)}`);
     } catch (submitError: any) {
       setError(submitError.message || 'Order could not be placed. Your cart was not changed.');
     } finally { setLoading(false); }

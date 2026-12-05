@@ -105,6 +105,16 @@ export function orderConfirmationRequestEmail(firstName: string, orderNumber: st
   };
 }
 
+export function orderConfirmationReminderEmail(firstName: string, orderNumber: string, url: string, hours: number) {
+  const name = escapeHtml(firstName || 'there');
+  const order = escapeHtml(orderNumber);
+  return {
+    subject: `Reminder: confirm your JABIYEN order ${order}`,
+    text: `Hi ${firstName || 'there'},\n\nYour JABIYEN order ${order} is still waiting for confirmation. Confirm it here: ${url}\nThis reminder link expires in ${hours} hours. If you do not confirm it during this period, the order will remain incomplete.`,
+    html: layout('Your order still needs confirmation', `<p>Hi ${name},</p><p>Your JABIYEN cash-on-delivery order <strong>${order}</strong> is still waiting for your confirmation.</p>${button(url, 'Confirm my order')}<p style="font-size:12px;color:#777">This reminder link expires in ${hours} hours. If you do not confirm it during this period, the order will remain incomplete.</p>`),
+  };
+}
+
 export function orderConfirmedEmail(order: any) {
   const customer = escapeHtml(order.customer?.name || 'there');
   const orderNumber = escapeHtml(order.order_number || 'JABIYEN order');
@@ -128,4 +138,5 @@ export function orderConfirmedEmail(order: any) {
 export const appBaseUrl = () => env('APP_BASE_URL', 'http://localhost:3000').replace(/\/$/, '');
 export const verificationMinutes = () => Math.max(1, Number(env('EMAIL_VERIFICATION_EXPIRES_MINUTES', '5')) || 5);
 export const resetMinutes = () => Math.max(5, Number(env('PASSWORD_RESET_EXPIRES_MINUTES', '30')) || 30);
-export const orderConfirmationMinutes = () => Math.max(5, Number(env('ORDER_CONFIRMATION_EXPIRES_MINUTES', '60')) || 60);
+export const orderConfirmationMinutes = () => Math.max(60, Number(env('ORDER_CONFIRMATION_EXPIRES_MINUTES', '1440')) || 1440);
+export const orderReminderMinutes = () => Math.max(60, Number(env('ORDER_REMINDER_EXPIRES_MINUTES', '1440')) || 1440);

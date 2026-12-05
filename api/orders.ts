@@ -3,7 +3,7 @@ import { randomUUID, randomBytes, createHash, createHmac } from 'node:crypto';
 import { db } from './db';
 import { config } from './config';
 import { requireUser } from './account';
-import { appBaseUrl, isMailConfigured, orderConfirmationMinutes, orderConfirmedEmail, orderConfirmationRequestEmail, sendMail } from './mailer';
+import { appBaseUrl, isMailConfigured, orderConfirmationMinutes, orderReminderMinutes, orderConfirmedEmail, orderConfirmationReminderEmail, orderConfirmationRequestEmail, sendMail } from './mailer';
 
 const router = Router();
 const hashToken = (value: string) => createHash('sha256').update(value).digest('hex');
@@ -28,6 +28,49 @@ async function getOrderEmailPayload(orderNumber: string) {
   if (checkoutError || itemsError) throw checkoutError || itemsError;
   return { ...order, customer: { name: checkout?.customer_name, phone: checkout?.customer_phone, email: checkout?.customer_email }, shipping_address_text: shippingAddressText(checkout?.shipping_address), items: items || [], subtotal: checkout?.subtotal, delivery_fee: checkout?.delivery_fee, total_amount: checkout?.total_amount, delivery_type: checkout?.delivery_type, currency: checkout?.currency };
 }
+
+const addNotification = async (userId: string, title: string, message: string) => {
+  const { error } = await db.from('user_notifications').insert({ user_id: userId, notification_type: 'order_confirmation', title, message });
+  if (error) console.error('[JABIYEN_ORDER_NOTIFICATION]', error.message || 'unknown');
+};
+
+router.get('/api/orders/reminders', async (req, res) => {
+  try {
+    const secret = String(process.env.CRON_SECRET || '');
+    const supplied = String(req.headers.authorization || '').replace(/^Bearer\s+/i, '');
+    if (!secret || supplied !== secret) return res.status(401).json({ success: false, error: 'Unauthorized.' });
+    const now = new Date().toISOString();
+    const reminderExpiresAt = new Date(Date.now() + orderReminderMinutes() * 60 * 1000).toISOString();
+    const { data: dueForReminder, error: dueError } = await db.from('orders').select('id,order_number,status,customer_user_id,confirmation_token_hash').eq('status', 'pending_confirmation').not('customer_user_id', 'is', null).not('confirmation_token_hash', 'is', null).lte('confirmation_expires_at', now).is('reminder_token_hash', null).limit(50);
+    if (dueError) throw dueError;
+    let remindersSent = 0;
+    for (const order of dueForReminder || []) {
+      const reminderToken = randomBytes(32).toString('hex');
+      const { data: claimed, error: claimError } = await db.from('orders').update({ confirmation_token_hash: null, confirmation_expires_at: null, reminder_token_hash: hashToken(reminderToken), reminder_expires_at: reminderExpiresAt }).eq('id', order.id).eq('status', 'pending_confirmation').eq('confirmation_token_hash', order.confirmation_token_hash).is('reminder_token_hash', null).select('id,order_number,customer_user_id').maybeSingle();
+      if (claimError || !claimed) continue;
+      const payload = await getOrderEmailPayload(order.order_number);
+      const url = `${appBaseUrl()}/order-confirm?order=${encodeURIComponent(order.order_number)}&token=${encodeURIComponent(reminderToken)}`;
+      if (payload?.customer?.email && isMailConfigured()) {
+        try { await sendMail({ to: payload.customer.email, ...orderConfirmationReminderEmail(payload.customer.name || 'there', order.order_number, url, Math.round(orderReminderMinutes() / 60)) }); remindersSent += 1; } catch (mailError: any) { console.error('[JABIYEN_ORDER_REMINDER_EMAIL]', mailError?.message || 'unknown'); }
+      }
+      await addNotification(claimed.customer_user_id, 'Order confirmation reminder', `Order ${order.order_number} is still waiting for your email confirmation. The reminder link is valid for 24 hours.`);
+    }
+    const { data: dueForIncomplete, error: incompleteError } = await db.from('orders').select('id,order_number,customer_user_id').eq('status', 'pending_confirmation').not('customer_user_id', 'is', null).not('reminder_token_hash', 'is', null).lte('reminder_expires_at', now).limit(50);
+    if (incompleteError) throw incompleteError;
+    let markedIncomplete = 0;
+    for (const order of dueForIncomplete || []) {
+      const { data: updated, error: updateError } = await db.from('orders').update({ status: 'incomplete', incomplete_at: now, reminder_token_hash: null, reminder_expires_at: null }).eq('id', order.id).eq('status', 'pending_confirmation').select('id,order_number,customer_user_id').maybeSingle();
+      if (updateError || !updated) continue;
+      markedIncomplete += 1;
+      await db.from('order_status_history').insert({ order_id: order.id, from_status: 'pending_confirmation', to_status: 'incomplete', changed_by: 'order_confirmation_reminder', note: 'Order remained unconfirmed after both 24-hour confirmation windows.' });
+      await addNotification(order.customer_user_id, 'Order left incomplete', `Order ${order.order_number} was not confirmed within the available 48-hour confirmation period and has been left incomplete.`);
+    }
+    return res.status(200).json({ success: true, reminders_sent: remindersSent, orders_marked_incomplete: markedIncomplete });
+  } catch (error: any) {
+    console.error('[JABIYEN_ORDER_REMINDERS]', error?.message || 'unknown');
+    return res.status(503).json({ success: false, error: 'Order reminder processing is temporarily unavailable.' });
+  }
+});
 
 router.post('/api/orders/:orderNumber/confirm', async (req, res) => {
   try {
