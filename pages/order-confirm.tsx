@@ -14,7 +14,7 @@ export default function OrderConfirmPage() {
     const token = typeof router.query.token === 'string' ? router.query.token : '';
     if (!order || !token) { setStatus('error'); setMessage('This order confirmation link is incomplete.'); return; }
     fetch(`/api/orders/${encodeURIComponent(order)}/confirm`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ token }) })
-      .then(async (response) => { const result = await response.json().catch(() => ({})); if (!response.ok || !result.success) throw new Error(result.error || 'This order confirmation link is invalid or expired.'); setStatus('success'); setMessage(result.message || 'Your order is confirmed. Order details have been emailed to you.'); })
+      .then(async (response) => { const result = await response.json().catch(() => ({})); if (!response.ok || !result.success) throw new Error(result.error || 'This order confirmation link is invalid or expired.'); if (typeof window !== 'undefined' && result.order) sessionStorage.setItem('jabiyen_confirmed_order_snapshot', JSON.stringify(result.order)); setStatus('success'); setMessage(result.message || 'Your order is confirmed. Order details have been emailed to you.'); setTimeout(() => router.replace(`/order-confirmation?order=${encodeURIComponent(order)}&confirmed=1`), 900); })
       .catch((error: any) => { setStatus('error'); setMessage(error.message || 'We could not confirm this order.'); });
   }, [router.isReady, router.query.order, router.query.token]);
 

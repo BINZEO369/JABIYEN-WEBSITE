@@ -6,6 +6,7 @@ import { useCurrency } from '../components/currency/CurrencyProvider';
 
 const REQUEST_TIMEOUT_MS = 12000;
 const SNAPSHOT_KEY = 'jabiyen_last_order_snapshot';
+const CONFIRMED_SNAPSHOT_KEY = 'jabiyen_confirmed_order_snapshot';
 const ORDER_ACCESS_KEY = 'jabiyen_order_access_v1';
 
 // ============================================
@@ -173,7 +174,7 @@ export default function OrderConfirmationPage() {
   const [token, setToken] = useState('');
   const [snapshot, setSnapshot] = useState(null);
 
-  const orderNumber = router.query.order;
+  const orderNumber = Array.isArray(router.query.order) ? router.query.order[0] : router.query.order;
 
   // Load snapshot from sessionStorage (fallback data)
   useEffect(() => {
@@ -184,6 +185,11 @@ export default function OrderConfirmationPage() {
         const parsed = JSON.parse(raw);
         setSnapshot(parsed);
         console.log('[ORDER_CONFIRMATION] Snapshot loaded:', parsed);
+      }
+      const confirmedRaw = sessionStorage.getItem(CONFIRMED_SNAPSHOT_KEY);
+      if (confirmedRaw) {
+        const confirmed = JSON.parse(confirmedRaw);
+        if (router.query.confirmed === '1' && confirmed?.order_number === orderNumber) setSnapshot(confirmed);
       }
     } catch (err) {
       console.warn('[ORDER_CONFIRMATION] Snapshot read error:', err);
@@ -205,6 +211,12 @@ export default function OrderConfirmationPage() {
 
     if (!orderNumber) {
       setStatus('missing');
+      return;
+    }
+
+    if (router.query.confirmed === '1' && snapshot?.order_number === orderNumber && snapshot?.status === 'confirmed') {
+      setOrder(snapshot);
+      setStatus('ready');
       return;
     }
 
@@ -259,7 +271,7 @@ export default function OrderConfirmationPage() {
       controller.abort();
       clearTimeout(timeout);
     };
-  }, [router.isReady, orderNumber, token]);
+  }, [router.isReady, orderNumber, token, snapshot, router.query.confirmed]);
 
   // Cart fallback (from snapshot)
   const cartFallback = useMemo(() => snapshot?.items || [], [snapshot]);
@@ -297,7 +309,7 @@ export default function OrderConfirmationPage() {
     return extractCustomer(order, snapshot);
   }, [order, snapshot]);
 
-  const fullAddressLine = useMemo(() => normalizeAddress(customer.address), [customer.address]);
+  const fullAddressLine = useMemo(() => normalizeAddress(customer.address) || order?.shipping_address_text || '', [customer.address, order?.shipping_address_text]);
 
   // Totals
   const subtotal = useMemo(() => {

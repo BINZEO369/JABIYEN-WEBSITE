@@ -107,7 +107,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       if (payload?.customer?.email && isMailConfigured()) {
         try { await sendMail({ to: payload.customer.email, ...orderConfirmedEmail(payload) }); confirmationEmailSent = true; } catch (mailError: any) { console.error('[JABIYEN_ORDER_CONFIRMED_EMAIL]', mailError?.message || 'unknown'); }
       }
-      return json(res, 200, { success: true, order: { order_number: confirmed.order_number, status: confirmed.status }, confirmation_email_sent: confirmationEmailSent, message: confirmationEmailSent ? 'Your order is confirmed. Order details have been emailed to you.' : 'Your order is confirmed.' });
+      return json(res, 200, { success: true, order: payload ? { ...payload, status: confirmed.status } : { order_number: confirmed.order_number, status: confirmed.status }, confirmation_email_sent: confirmationEmailSent, message: confirmationEmailSent ? 'Your order is confirmed. Order details have been emailed to you.' : 'Your order is confirmed.' });
     }
     if (req.method === 'GET' && path === 'health') {
       const started = Date.now();
