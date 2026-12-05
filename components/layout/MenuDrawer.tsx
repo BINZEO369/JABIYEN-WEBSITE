@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
+import { useAuth } from '../auth/AuthProvider';
 
 function createSlug(text) {
   if (!text) return '';
@@ -31,6 +32,7 @@ function buildMenuTree(items, parentId = null) {
 }
 
 export default function MenuDrawer({ isOpen, onClose }) {
+  const { user } = useAuth();
   const [menuItems, setMenuItems] = useState([]);
   const [categories, setCategories] = useState([]);
   const [subcategories, setSubcategories] = useState([]);
@@ -267,6 +269,13 @@ export default function MenuDrawer({ isOpen, onClose }) {
               </Link>
             );
           })}
+        </div>
+
+        <div style={{ padding: '18px 24px 28px', borderTop: '1px solid rgba(0,0,0,0.06)', background: 'rgba(255,255,255,0.22)' }}>
+          <Link href={user ? '/account' : '/sign-in'} onClick={onClose} aria-label={user ? 'Open account' : 'Sign in to your account'}
+            style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: 58, width: '100%', borderRadius: 24, background: '#000', color: '#fff', fontFamily: "'Manrope', sans-serif", fontSize: 13, fontWeight: 800, letterSpacing: '0.08em', textDecoration: 'none', textTransform: 'uppercase' }}>
+            Account Architecture
+          </Link>
         </div>
 
       </div>
