@@ -342,7 +342,7 @@ export default function OrderConfirmationPage() {
   return (
     <>
       <Head>
-        <title>Order Confirmed | JABIYEN</title>
+        <title>{order?.status === 'pending_confirmation' ? 'Confirm Your Order | JABIYEN' : 'Order Confirmed | JABIYEN'}</title>
         <meta name="robots" content="noindex, nofollow" />
         <meta name="referrer" content="no-referrer" />
       </Head>
@@ -358,7 +358,7 @@ export default function OrderConfirmationPage() {
         </div>
 
         <div className="checkout-shell">
-          <h1 className="checkout-title animate-fade-up">Order Confirmed</h1>
+          <h1 className="checkout-title animate-fade-up">{order?.status === 'pending_confirmation' ? 'Confirm Your Order' : 'Order Confirmed'}</h1>
 
           {status === 'loading' && (
             <section className="form-block animate-fade-up">
@@ -401,8 +401,9 @@ export default function OrderConfirmationPage() {
                     </svg>
                   </span>
                   <div className="success-copy">
-                    <strong>Thank you for your order</strong>
+                    <strong>{order?.status === 'pending_confirmation' ? 'Order awaiting email confirmation' : 'Thank you for your order'}</strong>
                     <span>Order #{displayOrderNumber}</span>
+                    {order?.status === 'pending_confirmation' && <small className="pending-order-note">Check your inbox and click the secure confirmation link. Your order will remain pending until then.</small>}
                   </div>
                 </div>
               </section>
@@ -543,6 +544,7 @@ export default function OrderConfirmationPage() {
         .success-copy { flex: 1; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
         .success-copy strong { font-size: 12px; font-weight: 600; color: #000; text-transform: uppercase; letter-spacing: 0.5px; line-height: 1.3; }
         .success-copy span { font-size: 11px; color: #777; line-height: 1.4; overflow-wrap: anywhere; }
+        .pending-order-note { display: block; margin-top: 8px; color: #555; font-size: 11px; line-height: 1.5; }
 
         .summary-list { display: flex; flex-direction: column; gap: 12px; }
         .summary-item { display: flex; align-items: center; gap: 12px; padding: 8px; border: 1px solid #f0f0f0; background: #fafafa; }

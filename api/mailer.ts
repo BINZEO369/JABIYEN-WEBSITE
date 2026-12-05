@@ -95,6 +95,37 @@ export function securityEmail(firstName: string, subject: string, message: strin
   return { subject, text: `Hi ${firstName || 'there'},\n\n${message}`, html: layout('Security notification', `<p>Hi ${name},</p><p>${escapeHtml(message)}</p>`) };
 }
 
+export function orderConfirmationRequestEmail(firstName: string, orderNumber: string, url: string, minutes: number) {
+  const name = escapeHtml(firstName || 'there');
+  const order = escapeHtml(orderNumber);
+  return {
+    subject: `Confirm your JABIYEN order ${order}`,
+    text: `Hi ${firstName || 'there'},\n\nYour JABIYEN order ${order} is waiting for your confirmation. Confirm it here: ${url}\nThis secure link expires in ${minutes} minutes.`,
+    html: layout('Confirm your order', `<p>Hi ${name},</p><p>We received your JABIYEN cash-on-delivery order <strong>${order}</strong>.</p><p>Your order will remain pending until you confirm it using the secure button below.</p>${button(url, 'Confirm my order')}<p style="font-size:12px;color:#777">This confirmation link expires in ${minutes} minutes. If you did not place this order, you can ignore this email.</p>`),
+  };
+}
+
+export function orderConfirmedEmail(order: any) {
+  const customer = escapeHtml(order.customer?.name || 'there');
+  const orderNumber = escapeHtml(order.order_number || 'JABIYEN order');
+  const address = escapeHtml(order.shipping_address_text || 'Saved delivery address');
+  const items = (order.items || []).map((item: any) => `<tr><td style="padding:8px 0;border-bottom:1px solid #eee">${escapeHtml(item.product_name || 'JABIYEN item')}${item.variant_name ? `<br><span style="font-size:12px;color:#777">${escapeHtml(item.variant_name)}</span>` : ''}</td><td style="padding:8px 0;border-bottom:1px solid #eee;text-align:center">${Number(item.quantity || 1)}</td><td style="padding:8px 0;border-bottom:1px solid #eee;text-align:right">${escapeHtml(String(item.line_total ?? '—'))} ${escapeHtml(order.currency || 'USD')}</td></tr>`).join('');
+  const itemRows = items || '<tr><td colspan="3" style="padding:8px 0">Order items</td></tr>';
+  const customerEmail = order.customer?.email || '—';
+  const customerPhone = order.customer?.phone || '—';
+  const subtotal = `${order.subtotal ?? '—'} ${order.currency || 'USD'}`;
+  const deliveryFee = `${order.delivery_fee ?? '—'} ${order.currency || 'USD'}`;
+  const deliveryType = order.delivery_type || 'Standard';
+  const total = `${order.total_amount ?? '—'} ${order.currency || 'USD'}`;
+  const textItems = (order.items || []).map((item: any) => `- ${item.product_name || 'JABIYEN item'} x${item.quantity || 1}: ${item.line_total ?? '—'} ${order.currency || 'USD'}`).join('\n');
+  return {
+    subject: `JABIYEN order confirmed — ${orderNumber}`,
+    text: `Hi ${order.customer?.name || 'there'},\n\nYour order ${orderNumber} is confirmed.\n\nCustomer details:\nName: ${order.customer?.name || '—'}\nEmail: ${customerEmail}\nPhone: ${customerPhone}\n\nItems:\n${textItems}\n\nDelivery address: ${order.shipping_address_text || 'Saved delivery address'}\nDelivery type: ${deliveryType}\nSubtotal: ${subtotal}\nDelivery fee: ${deliveryFee}\nTotal: ${total}\nPayment: Cash on delivery`,
+    html: layout('Your order is confirmed', `<p>Hi ${customer},</p><p>Your order <strong>${orderNumber}</strong> is now confirmed and will be prepared for delivery.</p><h3 style="font-size:15px;margin-top:26px">Customer details</h3><p>Name: ${customer}<br>Email: ${escapeHtml(customerEmail)}<br>Phone: ${escapeHtml(customerPhone)}</p><h3 style="font-size:15px;margin-top:26px">Order details</h3><table style="width:100%;border-collapse:collapse;font-size:13px"><thead><tr><th style="padding:8px 0;text-align:left;border-bottom:1px solid #ddd">Item</th><th style="padding:8px 0;text-align:center;border-bottom:1px solid #ddd">Qty</th><th style="padding:8px 0;text-align:right;border-bottom:1px solid #ddd">Amount</th></tr></thead><tbody>${itemRows}</tbody></table><p style="margin-top:22px"><strong>Delivery address</strong><br>${address}</p><p><strong>Delivery type:</strong> ${escapeHtml(deliveryType)}<br><strong>Subtotal:</strong> ${escapeHtml(subtotal)}<br><strong>Delivery fee:</strong> ${escapeHtml(deliveryFee)}<br><strong>Total:</strong> ${escapeHtml(total)}<br><strong>Payment:</strong> Cash on delivery</p>`),
+  };
+}
+
 export const appBaseUrl = () => env('APP_BASE_URL', 'http://localhost:3000').replace(/\/$/, '');
 export const verificationMinutes = () => Math.max(1, Number(env('EMAIL_VERIFICATION_EXPIRES_MINUTES', '5')) || 5);
 export const resetMinutes = () => Math.max(5, Number(env('PASSWORD_RESET_EXPIRES_MINUTES', '30')) || 30);
+export const orderConfirmationMinutes = () => Math.max(5, Number(env('ORDER_CONFIRMATION_EXPIRES_MINUTES', '60')) || 60);

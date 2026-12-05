@@ -1,14 +1,39 @@
 import type { NextApiRequest, NextApiResponse } from 'next';
-import { randomUUID } from 'node:crypto';
+import { randomBytes, randomUUID } from 'node:crypto';
 import { handleAccountRequest, requireUser } from './account';
 import { getVerifiedCheckoutContext, getVerifiedCheckoutQuote } from './checkout-security';
 import { authenticateJabiyenAdmin, formatProduct, formatProducts, getJabiyenAuthClient, getJabiyenDb, getJabiyenAdmin, hashToken, requestFingerprint, slugify } from './jabiyen-api';
+import { appBaseUrl, isMailConfigured, orderConfirmationMinutes, orderConfirmedEmail, orderConfirmationRequestEmail, sendMail } from './mailer';
 
 const active = (query: any, table: string) => query.from(table).select('*').eq('is_active', true);
 const json = (res: NextApiResponse, status: number, body: unknown) => res.status(status).json(body);
 const orderServiceError = (error: any) => /function .*create_jabiyen_account_cod_order.*does not exist|could not find the function|schema cache/i.test(String(error?.message || ''))
   ? 'Secure checkout is not fully deployed yet. Please ask the JABIYEN administrator to apply the latest database migrations.'
   : 'JABIYEN service is temporarily unavailable.';
+
+const shippingAddressText = (address: any) => [address?.line1, address?.line2, address?.city, address?.state, address?.postal_code, address?.country].filter(Boolean).join(', ');
+
+async function getOrderEmailPayload(db: any, orderNumber: string) {
+  const { data: order, error: orderError } = await db.from('orders').select('id,order_number,status,checkout_id,created_at').eq('order_number', orderNumber).maybeSingle();
+  if (orderError) throw orderError;
+  if (!order) return null;
+  const [{ data: checkout, error: checkoutError }, { data: items, error: itemsError }] = await Promise.all([
+    db.from('checkout_sessions').select('customer_name,customer_phone,customer_email,shipping_address,subtotal,delivery_fee,total_amount,delivery_type,currency').eq('id', order.checkout_id).maybeSingle(),
+    db.from('order_items').select('product_name,variant_name,quantity,line_total').eq('order_id', order.id).order('created_at', { ascending: true }),
+  ]);
+  if (checkoutError || itemsError) throw checkoutError || itemsError;
+  return {
+    ...order,
+    customer: { name: checkout?.customer_name, phone: checkout?.customer_phone, email: checkout?.customer_email },
+    shipping_address_text: shippingAddressText(checkout?.shipping_address),
+    items: items || [],
+    subtotal: checkout?.subtotal,
+    delivery_fee: checkout?.delivery_fee,
+    total_amount: checkout?.total_amount,
+    delivery_type: checkout?.delivery_type,
+    currency: checkout?.currency,
+  };
+}
 
 async function findProduct(db: any, slug: string) {
   const { data, error } = await db.from('products').select('*,categories:category_id(name),subcategories:subcategory_id(name)').order('created_at', { ascending: false });
@@ -64,6 +89,26 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       if (!result.ok) return json(res, result.status, { success: false, code: result.code, error: result.error });
       return json(res, 200, { success: true, subtotal: result.subtotal, quote: result.quote });
     }
+    if (req.method === 'POST' && path.match(/^orders\/[^/]+\/confirm$/)) {
+      const orderNumber = path.split('/')[1].toUpperCase();
+      const confirmationToken = String(req.body?.token || '');
+      if (!/^[0-9a-f]{64}$/i.test(confirmationToken)) return json(res, 400, { success: false, error: 'This order confirmation link is invalid.' });
+      const now = new Date().toISOString();
+      const { data: candidate, error: candidateError } = await db.from('orders').select('id,order_number,status').eq('order_number', orderNumber).eq('confirmation_token_hash', hashToken(confirmationToken)).gt('confirmation_expires_at', now).maybeSingle();
+      if (candidateError) throw candidateError;
+      if (!candidate) return json(res, 400, { success: false, error: 'This order confirmation link is invalid or expired.' });
+      if (candidate.status !== 'pending_confirmation') return json(res, 409, { success: false, error: 'This order has already been confirmed or is no longer awaiting confirmation.' });
+      const { data: confirmed, error: confirmError } = await db.from('orders').update({ status: 'confirmed', confirmed_at: now, confirmation_token_hash: null, confirmation_expires_at: null, updated_at: now }).eq('id', candidate.id).eq('status', 'pending_confirmation').eq('confirmation_token_hash', hashToken(confirmationToken)).select('id,order_number,status').maybeSingle();
+      if (confirmError) throw confirmError;
+      if (!confirmed) return json(res, 409, { success: false, error: 'This order was already confirmed. Please check your email for the order details.' });
+      await db.from('order_status_history').insert({ order_id: confirmed.id, from_status: 'pending_confirmation', to_status: 'confirmed', changed_by: 'customer_email', note: 'Order confirmed through customer email link.' });
+      const payload = await getOrderEmailPayload(db, confirmed.order_number);
+      let confirmationEmailSent = false;
+      if (payload?.customer?.email && isMailConfigured()) {
+        try { await sendMail({ to: payload.customer.email, ...orderConfirmedEmail(payload) }); confirmationEmailSent = true; } catch (mailError: any) { console.error('[JABIYEN_ORDER_CONFIRMED_EMAIL]', mailError?.message || 'unknown'); }
+      }
+      return json(res, 200, { success: true, order: { order_number: confirmed.order_number, status: confirmed.status }, confirmation_email_sent: confirmationEmailSent, message: confirmationEmailSent ? 'Your order is confirmed. Order details have been emailed to you.' : 'Your order is confirmed.' });
+    }
     if (req.method === 'GET' && path === 'health') {
       const started = Date.now();
       const [products, orders, categories] = await Promise.all([
@@ -116,6 +161,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
           { method: 'POST', path: '/api/checkout/quote', description: 'Verified account delivery quote' },
           { method: 'GET', path: '/api/checkout/context', description: 'Verified checkout addresses' },
           { method: 'POST', path: '/api/orders', description: 'Create a cash-on-delivery order' },
+          { method: 'POST', path: '/api/orders/[orderNumber]/confirm', description: 'Confirm a pending order using its secure email link' },
           { method: 'GET', path: '/api/orders/[orderNumber]', description: 'Track an order using access token' },
           { method: 'POST', path: '/api/auth/sign-up', description: 'Create a JABIYEN customer account' },
           { method: 'POST', path: '/api/auth/sign-in', description: 'Sign in a JABIYEN customer' },
@@ -256,7 +302,22 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       const idempotency = body.idempotency_key || randomUUID();
       const { data, error } = await db.rpc('create_jabiyen_account_cod_order', { p_user_id: auth.user.id, p_address_id: String(body.address_id), p_idempotency_key: idempotency, p_access_token_hash: hashToken(token), p_request_fingerprint: requestFingerprint(req), p_delivery_type: body.delivery_type || 'Standard', p_items: body.items.map((item: any) => ({ product_id: item.product_id, variant_id: item.variant_id || null, quantity: Number(item.quantity) })) });
       if (error) throw error; if (!data?.ok) return json(res, 409, { success: false, error: data?.message || 'We could not complete this order.' });
-      return json(res, data.duplicate ? 200 : 201, { success: true, order: data.order, access_token: token, message: 'Your cash-on-delivery order has been received.' });
+      let confirmationEmailSent = false;
+      if (!data.duplicate && data.order?.order_number) {
+        const confirmationToken = randomBytes(32).toString('hex');
+        const expiresAt = new Date(Date.now() + orderConfirmationMinutes() * 60 * 1000).toISOString();
+        const { error: tokenError } = await db.from('orders').update({ confirmation_token_hash: hashToken(confirmationToken), confirmation_expires_at: expiresAt }).eq('order_number', data.order.order_number).eq('customer_user_id', auth.user.id);
+        if (tokenError) throw tokenError;
+        const payload = await getOrderEmailPayload(db, data.order.order_number);
+        if (payload?.customer?.email && isMailConfigured()) {
+          try {
+            const url = `${appBaseUrl()}/order-confirm?order=${encodeURIComponent(data.order.order_number)}&token=${encodeURIComponent(confirmationToken)}`;
+            await sendMail({ to: payload.customer.email, ...orderConfirmationRequestEmail(payload.customer.name || auth.user.first_name, data.order.order_number, url, orderConfirmationMinutes()) });
+            confirmationEmailSent = true;
+          } catch (mailError: any) { console.error('[JABIYEN_ORDER_CONFIRMATION_REQUEST]', mailError?.message || 'unknown'); }
+        }
+      }
+      return json(res, data.duplicate ? 200 : 201, { success: true, order: data.order, access_token: token, confirmation_email_sent: confirmationEmailSent, message: data.duplicate ? 'Your order has already been received.' : confirmationEmailSent ? 'Your order is pending confirmation. Check your email to confirm it.' : 'Your order is pending confirmation.' });
     }
     if (req.method === 'GET' && path.startsWith('orders/')) {
       const orderNumber = path.slice(7).toUpperCase(); const token = String(req.headers['x-order-access-token'] || ''); if (!token) return json(res, 404, { success: false, error: 'Order not found.' });
