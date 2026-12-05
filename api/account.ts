@@ -9,7 +9,7 @@ type ResponseLike = NextApiResponse | any;
 
 const send = (res: ResponseLike, status: number, body: unknown) => { res.status(status).json(body); return true; };
 const id = (value: unknown) => String(value || '').trim();
-const safeUser = (user: any) => user ? { id: user.id, email: user.email, phone: user.phone_number, created_at: user.account_created_at, first_name: user.first_name, last_name: user.last_name } : null;
+const safeUser = (user: any) => user ? { id: user.id, email: user.email, phone: user.phone_number, phone_number: user.phone_number, country_code: user.country_code, email_verified_at: user.email_verified_at, account_status: user.account_status, created_at: user.account_created_at || user.created_at || null, first_name: user.first_name, last_name: user.last_name } : null;
 
 const addressFields = ['address_type', 'country', 'state_province', 'city', 'street_address', 'apartment_suite', 'postal_code', 'is_default'];
 const addressChanges = (body: any): Record<string, any> => Object.fromEntries(addressFields.filter((field) => body?.[field] !== undefined).map((field) => [field, field === 'is_default' ? body[field] === true : id(body[field]) || null]));
@@ -248,7 +248,7 @@ export async function handleAccountRequest(req: RequestLike, res: ResponseLike, 
 
   if (req.method === 'GET' && rest === '') {
     const [user, profile, addresses, orders, wishlists, sessions, notifications, notificationPreferences, socialAccounts, verifications, loginHistory, settings] = await Promise.all([
-      db.from('users').select('id,first_name,last_name,email,phone_number,country_code,email_verified_at,phone_verified_at,account_status,account_created_at,last_login_at').eq('id', userId).maybeSingle(),
+      db.from('users').select('*').eq('id', userId).maybeSingle(),
       db.from('user_profiles').select('*').eq('user_id', userId).maybeSingle(),
       db.from('user_addresses').select('*').eq('user_id', userId).order('is_default', { ascending: false }).order('created_at', { ascending: false }),
       getUserOrders(db, userId),
@@ -265,7 +265,7 @@ export async function handleAccountRequest(req: RequestLike, res: ResponseLike, 
     // to empty/default data while schemas are migrated independently.
     const failed = [user].find((x: any) => x.error);
     if (failed?.error) throw failed.error;
-    return send(res, 200, { success: true, data: { user: user.data, profile: profile.data, addresses: addresses.data || [], orders: orders || [], preferences: null, sizes: [], favorite_brands: [], wishlists: wishlists.data || [], sessions: sessions.data || [], notifications: notifications.data || [], notification_preferences: notificationPreferences.data, social_accounts: socialAccounts.data || [], verifications: verifications.data || [], login_history: loginHistory.data || [], account_settings: settings.data } });
+    return send(res, 200, { success: true, data: { user: safeUser(user.data), profile: profile.data, addresses: addresses.data || [], orders: orders || [], preferences: null, sizes: [], favorite_brands: [], wishlists: wishlists.data || [], sessions: sessions.data || [], notifications: notifications.data || [], notification_preferences: notificationPreferences.data, social_accounts: socialAccounts.data || [], verifications: verifications.data || [], login_history: loginHistory.data || [], account_settings: settings.data } });
   }
 
   if (resource === 'profile' && ['GET', 'PATCH', 'PUT'].includes(req.method || '')) {
