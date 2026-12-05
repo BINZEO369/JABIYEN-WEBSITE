@@ -94,11 +94,21 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       const confirmationToken = String(req.body?.token || '');
       if (!/^[0-9a-f]{64}$/i.test(confirmationToken)) return json(res, 400, { success: false, error: 'This order confirmation link is invalid.' });
       const now = new Date().toISOString();
-      const { data: candidate, error: candidateError } = await db.from('orders').select('id,order_number,status').eq('order_number', orderNumber).eq('confirmation_token_hash', hashToken(confirmationToken)).gt('confirmation_expires_at', now).maybeSingle();
+      let matchedHashColumn = 'confirmation_token_hash';
+      let matchedExpiryColumn = 'confirmation_expires_at';
+      let { data: candidate, error: candidateError } = await db.from('orders').select('id,order_number,status').eq('order_number', orderNumber).eq(matchedHashColumn, hashToken(confirmationToken)).gt(matchedExpiryColumn, now).maybeSingle();
       if (candidateError) throw candidateError;
+      if (!candidate) {
+        matchedHashColumn = 'reminder_token_hash';
+        matchedExpiryColumn = 'reminder_expires_at';
+        const reminderResult = await db.from('orders').select('id,order_number,status').eq('order_number', orderNumber).eq(matchedHashColumn, hashToken(confirmationToken)).gt(matchedExpiryColumn, now).maybeSingle();
+        candidate = reminderResult.data;
+        candidateError = reminderResult.error;
+        if (candidateError) throw candidateError;
+      }
       if (!candidate) return json(res, 400, { success: false, error: 'This order confirmation link is invalid or expired.' });
       if (candidate.status !== 'pending_confirmation') return json(res, 409, { success: false, error: 'This order has already been confirmed or is no longer awaiting confirmation.' });
-      const { data: confirmed, error: confirmError } = await db.from('orders').update({ status: 'confirmed', confirmed_at: now, confirmation_token_hash: null, confirmation_expires_at: null, updated_at: now }).eq('id', candidate.id).eq('status', 'pending_confirmation').eq('confirmation_token_hash', hashToken(confirmationToken)).select('id,order_number,status').maybeSingle();
+      const { data: confirmed, error: confirmError } = await db.from('orders').update({ status: 'confirmed', confirmed_at: now, confirmation_token_hash: null, confirmation_expires_at: null, reminder_token_hash: null, reminder_expires_at: null, updated_at: now }).eq('id', candidate.id).eq('status', 'pending_confirmation').eq(matchedHashColumn, hashToken(confirmationToken)).select('id,order_number,status').maybeSingle();
       if (confirmError) throw confirmError;
       if (!confirmed) return json(res, 409, { success: false, error: 'This order was already confirmed. Please check your email for the order details.' });
       await db.from('order_status_history').insert({ order_id: confirmed.id, from_status: 'pending_confirmation', to_status: 'confirmed', changed_by: 'customer_email', note: 'Order confirmed through customer email link.' });
