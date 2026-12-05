@@ -1,7 +1,8 @@
 import { randomBytes, randomUUID, scryptSync, timingSafeEqual } from 'node:crypto';
 import type { NextApiRequest, NextApiResponse } from 'next';
 import { getJabiyenDb, hashToken } from './jabiyen-api';
-import { appBaseUrl, isMailConfigured, passwordResetEmail, resetMinutes, sendMail, verificationEmail, verificationMinutes } from './mailer';
+import { appBaseUrl, isMailConfigured, passwordResetEmail, resetMinutes, verificationEmail, verificationMinutes } from './mailer';
+import { sendAuditedMail } from './email-audit';
 
 type RequestLike = NextApiRequest | any;
 type ResponseLike = NextApiResponse | any;
@@ -46,7 +47,7 @@ async function sendVerificationEmail(db: any, user: any) {
   if (!isMailConfigured()) throw new Error('SMTP is not configured');
   const token = await createVerification(db, user, 'email');
   const url = `${appBaseUrl()}/verify-email?token=${encodeURIComponent(token.rawToken)}&email=${encodeURIComponent(user.email)}`;
-  await sendMail({ to: user.email, ...verificationEmail(user.first_name, url, verificationMinutes()) });
+  await sendAuditedMail(db, { to: user.email, ...verificationEmail(user.first_name, url, verificationMinutes()) }, { user_id: user.id, email_type: 'email_verification', reason: 'Account email verification requested' });
   return token.record;
 }
 
@@ -128,7 +129,7 @@ export async function handleAccountRequest(req: RequestLike, res: ResponseLike, 
     if (user && isMailConfigured()) {
       const token = await createVerification(db, user, 'password_reset');
       const url = `${appBaseUrl()}/reset-password?token=${encodeURIComponent(token.rawToken)}&email=${encodeURIComponent(user.email)}`;
-      await sendMail({ to: user.email, ...passwordResetEmail(user.first_name, url, resetMinutes()) });
+      await sendAuditedMail(db, { to: user.email, ...passwordResetEmail(user.first_name, url, resetMinutes()) }, { user_id: user.id, email_type: 'password_reset', reason: 'Password reset requested' });
     }
     return send(res, 202, { success: true, message: 'If an account exists for that email, a password reset link has been sent.' });
   }

@@ -3,7 +3,8 @@ import { randomUUID, randomBytes, createHash, createHmac } from 'node:crypto';
 import { db } from './db';
 import { config } from './config';
 import { requireUser } from './account';
-import { appBaseUrl, isMailConfigured, orderConfirmationMinutes, orderReminderMinutes, orderConfirmedEmail, orderConfirmationReminderEmail, orderConfirmationRequestEmail, sendMail } from './mailer';
+import { appBaseUrl, isMailConfigured, orderConfirmationMinutes, orderReminderMinutes, orderConfirmedEmail, orderConfirmationReminderEmail, orderConfirmationRequestEmail } from './mailer';
+import { sendAuditedMail } from './email-audit';
 
 const router = Router();
 const hashToken = (value: string) => createHash('sha256').update(value).digest('hex');
@@ -51,7 +52,7 @@ router.get('/api/orders/reminders', async (req, res) => {
       const payload = await getOrderEmailPayload(order.order_number);
       const url = `${appBaseUrl()}/order-confirm?order=${encodeURIComponent(order.order_number)}&token=${encodeURIComponent(reminderToken)}`;
       if (payload?.customer?.email && isMailConfigured()) {
-        try { await sendMail({ to: payload.customer.email, ...orderConfirmationReminderEmail(payload.customer.name || 'there', order.order_number, url, Math.round(orderReminderMinutes() / 60)) }); remindersSent += 1; } catch (mailError: any) { console.error('[JABIYEN_ORDER_REMINDER_EMAIL]', mailError?.message || 'unknown'); }
+        try { await sendAuditedMail(db, { to: payload.customer.email, ...orderConfirmationReminderEmail(payload.customer.name || 'there', order.order_number, url, Math.round(orderReminderMinutes() / 60)) }, { user_id: claimed.customer_user_id, order_id: claimed.id, order_number: order.order_number, email_type: 'order_confirmation_reminder', reason: 'Initial order confirmation link expired', confirmation_stage: 'reminder' }); remindersSent += 1; } catch (mailError: any) { console.error('[JABIYEN_ORDER_REMINDER_EMAIL]', mailError?.message || 'unknown'); }
       }
       await addNotification(claimed.customer_user_id, 'Order confirmation reminder', `Order ${order.order_number} is still waiting for your email confirmation. The reminder link is valid for 24 hours.`);
     }
@@ -101,7 +102,7 @@ router.post('/api/orders/:orderNumber/confirm', async (req, res) => {
     const payload = await getOrderEmailPayload(confirmed.order_number);
     let confirmationEmailSent = false;
     if (payload?.customer?.email && isMailConfigured()) {
-      try { await sendMail({ to: payload.customer.email, ...orderConfirmedEmail(payload) }); confirmationEmailSent = true; } catch (mailError: any) { console.error('[JABIYEN_ORDER_CONFIRMED_EMAIL]', mailError?.message || 'unknown'); }
+      try { await sendAuditedMail(db, { to: payload.customer.email, ...orderConfirmedEmail(payload) }, { order_id: confirmed.id, order_number: confirmed.order_number, email_type: 'order_confirmed', reason: 'Customer confirmed order by email link' }); confirmationEmailSent = true; } catch (mailError: any) { console.error('[JABIYEN_ORDER_CONFIRMED_EMAIL]', mailError?.message || 'unknown'); }
     }
     return res.status(200).json({ success: true, order: payload ? { ...payload, status: confirmed.status } : confirmed, confirmation_email_sent: confirmationEmailSent, message: confirmationEmailSent ? 'Your order is confirmed. Order details have been emailed to you.' : 'Your order is confirmed.' });
   } catch (error: any) {
@@ -143,7 +144,7 @@ router.post('/api/orders', async (req, res) => {
       if (payload?.customer?.email && isMailConfigured()) {
         try {
           const url = `${appBaseUrl()}/order-confirm?order=${encodeURIComponent(data.order.order_number)}&token=${encodeURIComponent(confirmationToken)}`;
-          await sendMail({ to: payload.customer.email, ...orderConfirmationRequestEmail(payload.customer.name || auth.user.first_name, data.order.order_number, url, orderConfirmationMinutes()) });
+          await sendAuditedMail(db, { to: payload.customer.email, ...orderConfirmationRequestEmail(payload.customer.name || auth.user.first_name, data.order.order_number, url, orderConfirmationMinutes()) }, { user_id: auth.user.id, order_id: data.order.id, order_number: data.order.order_number, email_type: 'order_confirmation_initial', reason: 'New cash-on-delivery order created', confirmation_stage: 'initial' });
           confirmationEmailSent = true;
         } catch (mailError: any) { console.error('[JABIYEN_ORDER_CONFIRMATION_REQUEST]', mailError?.message || 'unknown'); }
       }

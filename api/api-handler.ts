@@ -3,7 +3,8 @@ import { randomBytes, randomUUID } from 'node:crypto';
 import { handleAccountRequest, requireUser } from './account';
 import { getVerifiedCheckoutContext, getVerifiedCheckoutQuote } from './checkout-security';
 import { authenticateJabiyenAdmin, formatProduct, formatProducts, getJabiyenAuthClient, getJabiyenDb, getJabiyenAdmin, hashToken, requestFingerprint, slugify } from './jabiyen-api';
-import { appBaseUrl, isMailConfigured, orderConfirmationMinutes, orderConfirmedEmail, orderConfirmationRequestEmail, sendMail } from './mailer';
+import { appBaseUrl, isMailConfigured, orderConfirmationMinutes, orderConfirmedEmail, orderConfirmationRequestEmail } from './mailer';
+import { sendAuditedMail } from './email-audit';
 
 const active = (query: any, table: string) => query.from(table).select('*').eq('is_active', true);
 const json = (res: NextApiResponse, status: number, body: unknown) => res.status(status).json(body);
@@ -115,7 +116,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       const payload = await getOrderEmailPayload(db, confirmed.order_number);
       let confirmationEmailSent = false;
       if (payload?.customer?.email && isMailConfigured()) {
-        try { await sendMail({ to: payload.customer.email, ...orderConfirmedEmail(payload) }); confirmationEmailSent = true; } catch (mailError: any) { console.error('[JABIYEN_ORDER_CONFIRMED_EMAIL]', mailError?.message || 'unknown'); }
+        try { await sendAuditedMail(db, { to: payload.customer.email, ...orderConfirmedEmail(payload) }, { order_id: confirmed.id, order_number: confirmed.order_number, email_type: 'order_confirmed', reason: 'Customer confirmed order by email link' }); confirmationEmailSent = true; } catch (mailError: any) { console.error('[JABIYEN_ORDER_CONFIRMED_EMAIL]', mailError?.message || 'unknown'); }
       }
       return json(res, 200, { success: true, order: payload ? { ...payload, status: confirmed.status } : { order_number: confirmed.order_number, status: confirmed.status }, confirmation_email_sent: confirmationEmailSent, message: confirmationEmailSent ? 'Your order is confirmed. Order details have been emailed to you.' : 'Your order is confirmed.' });
     }
@@ -322,7 +323,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
         if (payload?.customer?.email && isMailConfigured()) {
           try {
             const url = `${appBaseUrl()}/order-confirm?order=${encodeURIComponent(data.order.order_number)}&token=${encodeURIComponent(confirmationToken)}`;
-            await sendMail({ to: payload.customer.email, ...orderConfirmationRequestEmail(payload.customer.name || auth.user.first_name, data.order.order_number, url, orderConfirmationMinutes()) });
+            await sendAuditedMail(db, { to: payload.customer.email, ...orderConfirmationRequestEmail(payload.customer.name || auth.user.first_name, data.order.order_number, url, orderConfirmationMinutes()) }, { user_id: auth.user.id, order_id: data.order.id, order_number: data.order.order_number, email_type: 'order_confirmation_initial', reason: 'New cash-on-delivery order created', confirmation_stage: 'initial' });
             confirmationEmailSent = true;
           } catch (mailError: any) { console.error('[JABIYEN_ORDER_CONFIRMATION_REQUEST]', mailError?.message || 'unknown'); }
         }
