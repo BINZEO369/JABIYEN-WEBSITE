@@ -1,5 +1,6 @@
-import { randomBytes, randomUUID, scryptSync, timingSafeEqual } from 'node:crypto';
+import { createHmac, randomBytes, randomUUID, scryptSync, timingSafeEqual } from 'node:crypto';
 import type { NextApiRequest, NextApiResponse } from 'next';
+import { OAuth2Client } from 'google-auth-library';
 import { getJabiyenDb, hashToken } from './jabiyen-api';
 import { appBaseUrl, isMailConfigured, passwordResetEmail, resetMinutes, verificationEmail, verificationMinutes } from './mailer';
 import { sendAuditedMail } from './email-audit';
@@ -29,6 +30,27 @@ const verifyPassword = (password: string, stored: string | null) => {
 const sessionExpiry = () => new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString();
 const verificationExpiry = (minutes: number) => new Date(Date.now() + minutes * 60 * 1000).toISOString();
 const resetExpiry = (minutes: number) => new Date(Date.now() + minutes * 60 * 1000).toISOString();
+const env = (name: string, fallback = '') => String(process.env[name] || fallback).trim();
+const googleClient = () => {
+  const clientId = env('GOOGLE_CLIENT_ID');
+  const clientSecret = env('GOOGLE_CLIENT_SECRET');
+  const redirectUri = env('GOOGLE_REDIRECT_URI');
+  return clientId && clientSecret && redirectUri ? { clientId, clientSecret, redirectUri, client: new OAuth2Client(clientId, clientSecret, redirectUri) } : null;
+};
+const googleState = (next: string, secret: string) => {
+  const payload = Buffer.from(JSON.stringify({ next, issued_at: Date.now() })).toString('base64url');
+  const signature = createHmac('sha256', secret).update(payload).digest('base64url');
+  return `${payload}.${signature}`;
+};
+const readGoogleState = (value: string, secret: string) => {
+  const [payload, signature] = value.split('.');
+  const expected = createHmac('sha256', secret).update(payload || '').digest('base64url');
+  if (!payload || !signature || signature.length !== expected.length || !timingSafeEqual(Buffer.from(signature), Buffer.from(expected))) return null;
+  try {
+    const parsed = JSON.parse(Buffer.from(payload, 'base64url').toString('utf8'));
+    return parsed.issued_at > Date.now() - 10 * 60 * 1000 ? parsed : null;
+  } catch { return null; }
+};
 
 async function createVerification(db: any, user: any, type: 'email' | 'password_reset') {
   const rawToken = randomBytes(32).toString('hex');
@@ -41,6 +63,54 @@ async function createVerification(db: any, user: any, type: 'email' | 'password_
   }).select('id,verification_type,token_expires_at,created_at').single();
   if (error) throw error;
   return { rawToken, expiresAt, record: data };
+}
+
+async function completeGoogleSignIn(req: RequestLike, res: ResponseLike) {
+  const config = googleClient();
+  const appBaseUrl = env('APP_BASE_URL', 'http://localhost:3000').replace(/\/$/, '');
+  const stateSecret = env('GOOGLE_OAUTH_STATE_SECRET', config?.clientSecret || '');
+  const state = id(req.query?.state);
+  const next = state && stateSecret ? readGoogleState(state, stateSecret)?.next : '/account';
+  if (!config || !stateSecret || !next || typeof next !== 'string' || !next.startsWith('/') || next.startsWith('//')) return res.redirect(`${appBaseUrl}/sign-in?google_error=invalid_request`);
+  const code = id(req.query?.code);
+  if (!code) return res.redirect(`${appBaseUrl}/sign-in?google_error=missing_code`);
+  const { tokens } = await config.client.getToken(code);
+  if (!tokens.id_token) return res.redirect(`${appBaseUrl}/sign-in?google_error=missing_identity`);
+  const ticket = await config.client.verifyIdToken({ idToken: tokens.id_token, audience: config.clientId });
+  const googleUser = ticket.getPayload();
+  if (!googleUser?.sub || !googleUser.email || googleUser.email_verified !== true) return res.redirect(`${appBaseUrl}/sign-in?google_error=unverified_google_email`);
+  const db = getJabiyenDb();
+  let { data: user, error: userError } = await db.from('users').select('*').eq('email', googleUser.email.toLowerCase()).maybeSingle();
+  if (userError) throw userError;
+  if (user && user.account_status !== 'active') return res.redirect(`${appBaseUrl}/sign-in?google_error=account_unavailable`);
+  if (!user) {
+    const countryCode = env('GOOGLE_DEFAULT_COUNTRY_CODE', 'BD').toUpperCase();
+    const { data: country } = await db.from('countries').select('country_code,language_code,currency_code,timezone').eq('country_code', countryCode).eq('is_active', true).maybeSingle();
+    const created = { id: randomUUID(), first_name: googleUser.given_name || googleUser.name?.split(' ')[0] || null, last_name: googleUser.family_name || googleUser.name?.split(' ').slice(1).join(' ') || null, email: googleUser.email.toLowerCase(), password_hash: hashPassword(randomBytes(32).toString('hex')), phone_number: null, country_code: country?.country_code || countryCode, account_status: 'active', email_verified_at: new Date().toISOString() };
+    const result = await db.from('users').insert(created).select('*').single();
+    if (result.error) throw result.error;
+    user = result.data;
+    await Promise.all([
+      db.from('user_profiles').insert({ user_id: user.id }),
+      db.from('user_notification_preferences').insert({ user_id: user.id }),
+      db.from('user_account_settings').insert({ user_id: user.id, country_code: country?.country_code || countryCode, preferred_language: country?.language_code || 'en', preferred_currency: country?.currency_code || 'USD', timezone: country?.timezone || 'UTC' }),
+      db.from('user_wishlist').insert({ user_id: user.id, wishlist_name: 'My Wishlist' }),
+    ]);
+  } else if (!user.email_verified_at) {
+    const verifiedAt = new Date().toISOString();
+    const result = await db.from('users').update({ email_verified_at: verifiedAt }).eq('id', user.id).select('*').single();
+    if (result.error) throw result.error;
+    user = result.data;
+  }
+  const rawToken = randomBytes(32).toString('hex');
+  const expiresAt = sessionExpiry();
+  const now = new Date().toISOString();
+  await Promise.all([
+    db.from('users').update({ last_login_at: now }).eq('id', user.id),
+    db.from('user_login_history').insert({ user_id: user.id, ip_address: req.headers?.['x-forwarded-for'] || null, device_name: 'Google OAuth', browser_information: id(req.headers?.['user-agent']) || null, login_status: 'success' }),
+    db.from('user_sessions').insert({ user_id: user.id, session_token_hash: hashToken(rawToken), device_name: 'Google OAuth', ip_address: req.headers?.['x-forwarded-for'] || null, browser_information: id(req.headers?.['user-agent']) || null, session_expires_at: expiresAt, last_activity_at: now }),
+  ]);
+  return res.redirect(`${appBaseUrl}/google-callback?google_token=${encodeURIComponent(rawToken)}&next=${encodeURIComponent(next)}`);
 }
 
 async function sendVerificationEmail(db: any, user: any) {
@@ -84,6 +154,20 @@ export async function requireUser(req: RequestLike) {
 }
 
 export async function handleAccountRequest(req: RequestLike, res: ResponseLike, path: string): Promise<boolean> {
+  if (req.method === 'GET' && path === 'auth/google/start') {
+    const config = googleClient();
+    const appBaseUrl = env('APP_BASE_URL', 'http://localhost:3000').replace(/\/$/, '');
+    const stateSecret = env('GOOGLE_OAUTH_STATE_SECRET', config?.clientSecret || '');
+    if (!config || !stateSecret) return send(res, 503, { success: false, error: 'Google sign-in is not configured yet.' });
+    const next = id(req.query?.next);
+    const safeNext = next.startsWith('/') && !next.startsWith('//') ? next : '/account';
+    const url = config.client.generateAuthUrl({ access_type: 'offline', scope: ['openid', 'email', 'profile'], prompt: 'select_account', state: googleState(safeNext, stateSecret) });
+    return res.redirect(url);
+  }
+  if (req.method === 'GET' && path === 'auth/google/callback') {
+    try { return await completeGoogleSignIn(req, res); }
+    catch (error: any) { console.error('[JABIYEN_GOOGLE_OAUTH]', error?.message || 'unknown'); return res.redirect(`${env('APP_BASE_URL', 'http://localhost:3000').replace(/\/$/, '')}/sign-in?google_error=oauth_failed`); }
+  }
   if (req.method === 'GET' && path === 'auth/session') {
     const auth = await requireUser(req);
     if (!auth.ok) return send(res, auth.status, { success: false, error: auth.error });

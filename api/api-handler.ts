@@ -176,6 +176,8 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
           { method: 'GET', path: '/api/orders/[orderNumber]', description: 'Track an order using access token' },
           { method: 'POST', path: '/api/auth/sign-up', description: 'Create a JABIYEN customer account' },
           { method: 'POST', path: '/api/auth/sign-in', description: 'Sign in a JABIYEN customer' },
+          { method: 'GET', path: '/api/auth/google/start?next=/account', description: 'Start Google customer sign-in/sign-up' },
+          { method: 'GET', path: '/api/auth/google/callback', description: 'Complete Google customer sign-in/sign-up callback' },
           { method: 'POST', path: '/api/auth/email-verification/request', description: 'Send an email verification link to the signed-in customer' },
           { method: 'POST', path: '/api/auth/email-verification/resend', description: 'Resend a verification link for an unverified customer' },
           { method: 'GET', path: '/api/auth/verify-email?token=...&email=...', description: 'Consume an email verification link' },
