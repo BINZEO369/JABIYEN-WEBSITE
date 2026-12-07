@@ -1,10 +1,13 @@
 import nodemailer, { type Transporter } from 'nodemailer';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 
 export type MailMessage = {
   to: string;
   subject: string;
   html: string;
   text: string;
+  attachments?: Array<{ filename: string; content: Buffer; cid: string; contentType: string; contentDisposition?: 'inline' | 'attachment' }>;
 };
 
 type MailConfig = {
@@ -62,19 +65,26 @@ function getTransporter() {
 
 export async function sendMail(message: MailMessage) {
   const { transporter, config } = getTransporter();
+  const logoPath = join(__dirname, 'assets', 'email-logo-white.png');
+  const attachments = message.attachments ? [...message.attachments] : [];
+  try {
+    attachments.push({ filename: 'jabiyen-email-logo.png', content: readFileSync(logoPath), cid: 'jabiyen-email-logo@jabiyen', contentType: 'image/png', contentDisposition: 'inline' });
+  } catch (error: any) {
+    console.error('[JABIYEN_EMAIL_LOGO_ATTACHMENT]', error?.message || 'Logo asset unavailable');
+  }
   return transporter.sendMail({
     from: { name: config.fromName, address: config.fromEmail },
     to: message.to,
     subject: message.subject,
     text: message.text,
     html: message.html,
+    attachments,
   });
 }
 
 const escapeHtml = (value: string) => value.replace(/[&<>'"]/g, (character) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;' }[character] || character));
 const layout = (title: string, content: string) => {
-  const logoUrl = `${appBaseUrl()}/email-logo.svg`;
-  return `<!doctype html><html><head><meta name="color-scheme" content="dark"><meta name="supported-color-schemes" content="dark"></head><body style="margin:0;padding:0;background:#000;color:#fff;font-family:Arial,Helvetica,sans-serif;-webkit-text-size-adjust:100%"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="width:100%;background:#000"><tr><td align="center" style="padding:24px 12px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="width:100%;max-width:600px;background:#000;color:#fff"><tr><td style="padding:22px 0;border-bottom:1px solid #333;text-align:left"><a href="${escapeHtml(appBaseUrl())}" style="text-decoration:none;color:#fff"><img src="${escapeHtml(logoUrl)}" width="190" alt="JABIYEN" style="display:block;width:190px;max-width:70%;height:auto;border:0;outline:none;text-decoration:none"></a></td></tr><tr><td style="padding:30px 0 34px;color:#fff"><h1 style="margin:0 0 22px;font-size:24px;line-height:1.25;font-weight:600;color:#fff">${title}</h1>${content}</td></tr><tr><td style="padding:18px 0 6px;border-top:1px solid #333;color:#aaa;font-size:11px;line-height:1.6;text-align:left">JABIYEN · This is an automated email. Please do not reply.</td></tr></table></td></tr></table></body></html>`;
+  return `<!doctype html><html><head><meta name="color-scheme" content="dark"><meta name="supported-color-schemes" content="dark"></head><body style="margin:0;padding:0;background:#000;color:#fff;font-family:Arial,Helvetica,sans-serif;-webkit-text-size-adjust:100%"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="width:100%;background:#000"><tr><td align="center" style="padding:24px 12px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="width:100%;max-width:600px;background:#000;color:#fff"><tr><td style="padding:22px 0;border-bottom:1px solid #333;text-align:left"><a href="${escapeHtml(appBaseUrl())}" style="text-decoration:none;color:#fff"><img src="cid:jabiyen-email-logo@jabiyen" width="190" height="42" alt="JABIYEN" style="display:block;width:190px;max-width:70%;height:auto;border:0;outline:none;text-decoration:none"></a></td></tr><tr><td style="padding:30px 0 34px;color:#fff"><h1 style="margin:0 0 22px;font-size:24px;line-height:1.25;font-weight:600;color:#fff">${title}</h1>${content}</td></tr><tr><td style="padding:18px 0 6px;border-top:1px solid #333;color:#aaa;font-size:11px;line-height:1.6;text-align:left">JABIYEN · This is an automated email. Please do not reply.</td></tr></table></td></tr></table></body></html>`;
 };
 const button = (url: string, label: string) => `<p style="margin:26px 0"><a href="${escapeHtml(url)}" style="display:inline-block;background:#fff;color:#000;text-decoration:none;padding:13px 20px;font-weight:600;border:1px solid #fff">${label}</a></p>`;
 
