@@ -705,3 +705,8 @@ img {
     animation: none;
   }
 }
+
+/* Keep the banner anchored while the email form expands below it */
+.account-auth-page {
+  align-items: flex-start;
+}
