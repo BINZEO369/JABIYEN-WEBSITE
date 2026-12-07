@@ -649,3 +649,35 @@ img {
   flex: 0 0 18px;
   display: block;
 }
+
+/* Subtle transition when moving between authentication pages */
+@keyframes auth-page-enter {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.account-auth-container {
+  animation: auth-page-enter .42s cubic-bezier(.22, 1, .36, 1) both;
+}
+
+.account-auth-banner {
+  animation: auth-page-enter .5s cubic-bezier(.22, 1, .36, 1) both;
+}
+
+.account-auth-content {
+  animation: auth-page-enter .46s .06s cubic-bezier(.22, 1, .36, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .account-auth-container,
+  .account-auth-banner,
+  .account-auth-content {
+    animation: none;
+  }
+}
