@@ -101,7 +101,7 @@ export default function AccountPage() {
       const nextSettings = { ...settings, ...(result.data.account_settings || {}) };
       const preferredCountry = result.data.user?.country_code || nextSettings.country_code || 'BD';
       const country = countries.find((item) => item.country_code === preferredCountry);
-      setSettings({ ...nextSettings, country_code: preferredCountry, preferred_currency: country?.currency_code || nextSettings.preferred_currency || 'USD' });
+      setSettings({ ...nextSettings, country_code: preferredCountry, preferred_currency: nextSettings.preferred_currency || country?.currency_code || 'USD' });
       if (country) selectCountry(country.country_code);
     } catch (err: any) {
       setError(err.message);
@@ -119,7 +119,6 @@ export default function AccountPage() {
     if (!countries.length || !settings.country_code) return;
     const country = countries.find((item) => item.country_code === settings.country_code);
     if (country) selectCountry(country.country_code);
-    if (country && settings.preferred_currency !== country.currency_code) setSettings((current) => ({ ...current, preferred_currency: country.currency_code }));
   }, [countries, settings.country_code, selectCountry]);
 
   const chooseCountry = (countryCode: string) => {
@@ -391,13 +390,14 @@ export default function AccountPage() {
                       <div className="form-grid">
                         <label className="full-width">
                           <span>Country</span>
-                          <select value={settings.country_code} onChange={(e) => chooseCountry(e.target.value)}>
+                          <select value={settings.country_code} disabled aria-describedby="country-detection-note">
                             {countries.map((country) => <option key={country.country_code} value={country.country_code}>{country.country_name || country.country_code}</option>)}
                           </select>
+                          <small id="country-detection-note" className="field-hint">Detected automatically from secure server signals and cannot be changed.</small>
                         </label>
                         <label className="full-width">
                           <span>Currency</span>
-                          <select value={settings.preferred_currency} onChange={(e) => { const country = countries.find((item) => item.currency_code === e.target.value); if (country) chooseCountry(country.country_code); }}>
+                          <select value={settings.preferred_currency} onChange={(e) => setSettings((current) => ({ ...current, preferred_currency: e.target.value }))}>
                             {countries.filter((country, index, all) => all.findIndex((item) => item.currency_code === country.currency_code) === index).map((country) => (
                               <option key={country.currency_code} value={country.currency_code}>{country.currency_symbol || ''} {country.currency_name || country.currency_code} ({country.currency_code})</option>
                             ))}

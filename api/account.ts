@@ -31,6 +31,25 @@ const sessionExpiry = () => new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toIS
 const verificationExpiry = (minutes: number) => new Date(Date.now() + minutes * 60 * 1000).toISOString();
 const resetExpiry = (minutes: number) => new Date(Date.now() + minutes * 60 * 1000).toISOString();
 const env = (name: string, fallback = '') => String(process.env[name] || fallback).trim();
+const header = (req: RequestLike, name: string) => id(req.headers?.[name] || req.headers?.[name.toLowerCase()]);
+const normalizedCountry = (value: unknown) => {
+  const country = id(value).toUpperCase();
+  return /^[A-Z]{2}$/.test(country) ? country : '';
+};
+// Edge/proxy country is approximate (VPNs and proxies can affect it), not GPS.
+const detectedCountryCode = (req: RequestLike) =>
+  normalizedCountry(header(req, 'x-vercel-ip-country')) ||
+  normalizedCountry(header(req, 'cf-ipcountry')) ||
+  normalizedCountry(header(req, 'x-country-code')) ||
+  normalizedCountry((header(req, 'accept-language').match(/[-_]([A-Za-z]{2})(?:,|;|$)/) || [])[1]) ||
+  normalizedCountry(env('GOOGLE_DEFAULT_COUNTRY_CODE', 'BD')) || 'BD';
+const googlePictureUrl = (value: unknown) => {
+  const picture = id(value);
+  try {
+    const url = new URL(picture);
+    return url.protocol === 'https:' && (url.hostname === 'googleusercontent.com' || url.hostname.endsWith('.googleusercontent.com')) ? url.toString() : null;
+  } catch { return null; }
+};
 const googleClient = () => {
   const clientId = env('GOOGLE_CLIENT_ID');
   const clientSecret = env('GOOGLE_CLIENT_SECRET');
@@ -83,24 +102,33 @@ async function completeGoogleSignIn(req: RequestLike, res: ResponseLike) {
   let { data: user, error: userError } = await db.from('users').select('*').eq('email', googleUser.email.toLowerCase()).maybeSingle();
   if (userError) throw userError;
   if (user && user.account_status !== 'active') return res.redirect(`${appBaseUrl}/sign-in?google_error=account_unavailable`);
+  const googlePicture = googlePictureUrl(googleUser.picture);
   if (!user) {
-    const countryCode = env('GOOGLE_DEFAULT_COUNTRY_CODE', 'BD').toUpperCase();
+    const countryCode = detectedCountryCode(req);
     const { data: country } = await db.from('countries').select('country_code,language_code,currency_code,timezone').eq('country_code', countryCode).eq('is_active', true).maybeSingle();
     const created = { id: randomUUID(), first_name: googleUser.given_name || googleUser.name?.split(' ')[0] || null, last_name: googleUser.family_name || googleUser.name?.split(' ').slice(1).join(' ') || null, email: googleUser.email.toLowerCase(), password_hash: hashPassword(randomBytes(32).toString('hex')), phone_number: null, country_code: country?.country_code || countryCode, account_status: 'active', email_verified_at: new Date().toISOString() };
     const result = await db.from('users').insert(created).select('*').single();
     if (result.error) throw result.error;
     user = result.data;
     await Promise.all([
-      db.from('user_profiles').insert({ user_id: user.id }),
+      db.from('user_profiles').insert({ user_id: user.id, profile_picture: googlePicture }),
       db.from('user_notification_preferences').insert({ user_id: user.id }),
       db.from('user_account_settings').insert({ user_id: user.id, country_code: country?.country_code || countryCode, preferred_language: country?.language_code || 'en', preferred_currency: country?.currency_code || 'USD', timezone: country?.timezone || 'UTC' }),
       db.from('user_wishlist').insert({ user_id: user.id, wishlist_name: 'My Wishlist' }),
     ]);
-  } else if (!user.email_verified_at) {
-    const verifiedAt = new Date().toISOString();
-    const result = await db.from('users').update({ email_verified_at: verifiedAt }).eq('id', user.id).select('*').single();
-    if (result.error) throw result.error;
-    user = result.data;
+  } else {
+    // Preserve a user-chosen avatar; hydrate only an empty profile from the
+    // verified Google ID-token picture claim.
+    if (googlePicture) {
+      const { data: currentProfile } = await db.from('user_profiles').select('profile_picture').eq('user_id', user.id).maybeSingle();
+      if (!currentProfile?.profile_picture) await db.from('user_profiles').upsert({ user_id: user.id, profile_picture: googlePicture }, { onConflict: 'user_id' });
+    }
+    if (!user.email_verified_at) {
+      const verifiedAt = new Date().toISOString();
+      const result = await db.from('users').update({ email_verified_at: verifiedAt }).eq('id', user.id).select('*').single();
+      if (result.error) throw result.error;
+      user = result.data;
+    }
   }
   const rawToken = randomBytes(32).toString('hex');
   const expiresAt = sessionExpiry();
@@ -266,9 +294,8 @@ export async function handleAccountRequest(req: RequestLike, res: ResponseLike, 
     const email = id(req.body?.email).toLowerCase();
     const password = typeof req.body?.password === 'string' ? req.body.password : '';
     const name = id(req.body?.name) || id(req.body?.first_name);
-    const countryCode = id(req.body?.country_code).toUpperCase();
+    const countryCode = detectedCountryCode(req);
     if (!email || password.length < 8) return send(res, 422, { success: false, error: 'A valid email and password of at least 8 characters are required.' });
-    if (!countryCode) return send(res, 422, { success: false, error: 'Please select your country.' });
     const db = getJabiyenDb();
     const { data: country, error: countryError } = await db.from('countries').select('country_code,language_code,currency_code,timezone').eq('country_code', countryCode).eq('is_active', true).maybeSingle();
     if (countryError) throw countryError;
@@ -382,14 +409,10 @@ export async function handleAccountRequest(req: RequestLike, res: ResponseLike, 
     if (req.method === 'GET') { const { data, error } = await db.from(table).select('*').eq('user_id', userId).maybeSingle(); if (error) throw error; return send(res, 200, { success: true, data }); }
     if (req.method === 'PATCH' || req.method === 'PUT') {
       let payload = { ...req.body, user_id: userId };
-      if (resource === 'settings' && req.body?.country_code) {
-        const countryCode = id(req.body.country_code).toUpperCase();
-        const { data: country, error: countryError } = await db.from('countries').select('country_code,language_code,currency_code,timezone').eq('country_code', countryCode).eq('is_active', true).maybeSingle();
-        if (countryError) throw countryError;
-        if (!country) return send(res, 422, { success: false, error: 'Selected country is not available.' });
-        payload = { ...payload, country_code: country.country_code, preferred_currency: country.currency_code, preferred_language: country.language_code || payload.preferred_language, timezone: country.timezone || payload.timezone };
-        const { error: userError } = await db.from('users').update({ country_code: country.country_code }).eq('id', userId);
-        if (userError) throw userError;
+      if (resource === 'settings') {
+        // Country is assigned by the server during registration and cannot be
+        // changed by a browser request. Other preferences remain editable.
+        payload = { ...payload, country_code: auth.user.country_code };
       }
       const { data, error } = await db.from(table).upsert(payload, { onConflict: 'user_id' }).select().single();
       if (error) throw error;
@@ -438,7 +461,7 @@ export async function handleAccountRequest(req: RequestLike, res: ResponseLike, 
   if (resource === 'login-history' && req.method === 'GET') { const { data, error } = await db.from('user_login_history').select('id,ip_address,device_name,browser_information,login_status,login_date').eq('user_id', userId).order('login_date', { ascending: false }).limit(100); if (error) throw error; return send(res, 200, { success: true, data: data || [] }); }
 
   if (rest === '' && (req.method === 'PATCH' || req.method === 'PUT')) {
-    const allowed = ['first_name', 'last_name', 'phone_number', 'country_code'];
+    const allowed = ['first_name', 'last_name', 'phone_number'];
     const payload = Object.fromEntries(allowed.filter((key) => req.body?.[key] !== undefined).map((key) => [key, req.body[key]]));
     const { data, error } = await db.from('users').update(payload).eq('id', userId).select('id,first_name,last_name,email,phone_number,country_code,email_verified_at,phone_verified_at,account_status,account_created_at,last_login_at').single(); if (error) throw error; return send(res, 200, { success: true, data });
   }
