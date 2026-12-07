@@ -2,6 +2,7 @@ import Head from 'next/head';
 import Link from 'next/link';
 import { FormEvent, useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/router';
+import { flushSync } from 'react-dom';
 import { accountRequest, TOKEN_KEY, useAuth } from '../components/auth/AuthProvider';
 import GoogleButton from '../components/auth/GoogleButton';
 
@@ -50,17 +51,15 @@ export default function SignInPage() {
     const container = authContainerRef.current;
     if (!container) { setShowEmailForm(true); return; }
     const before = container.getBoundingClientRect();
-    setShowEmailForm(true);
+    flushSync(() => setShowEmailForm(true));
+    const after = container.getBoundingClientRect();
+    const offset = before.top - after.top;
+    container.style.transition = 'none';
+    container.style.transform = `translateY(${offset}px)`;
     requestAnimationFrame(() => {
-      const after = container.getBoundingClientRect();
-      const offset = before.top - after.top;
-      container.style.transition = 'none';
-      container.style.transform = `translateY(${offset}px)`;
-      requestAnimationFrame(() => {
-        container.style.transition = 'transform .62s cubic-bezier(.16, 1, .3, 1)';
-        container.style.transform = 'translateY(0)';
-        window.setTimeout(() => { container.style.transition = ''; container.style.transform = ''; }, 700);
-      });
+      container.style.transition = 'transform .62s cubic-bezier(.16, 1, .3, 1)';
+      container.style.transform = 'translateY(0)';
+      window.setTimeout(() => { container.style.transition = ''; container.style.transform = ''; }, 700);
     });
   };
 
