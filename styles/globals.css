@@ -706,7 +706,7 @@ img {
   }
 }
 
-/* Keep the banner anchored while the email form expands below it */
+/* Center the auth composition before and after the email form reveal. */
 .account-auth-page {
-  align-items: flex-start;
+  align-items: center;
 }
