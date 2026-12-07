@@ -36,7 +36,7 @@ export default function SignUpPage() {
             <p className="account-auth-description">Create an account to manage orders, save items and check out faster.</p>
             <GoogleButton onClick={googleSignUp} />
             {!showEmailForm ? (
-              <button type="button" className="account-email-button" onClick={() => setShowEmailForm(true)}>Continue with email</button>
+              <button type="button" className="account-email-button" onClick={() => setShowEmailForm(true)}><img src="/email-icon.svg" alt="" aria-hidden="true" className="account-email-icon" />Continue with email</button>
             ) : (
               <form onSubmit={submit} className="account-form">
                 <div className="account-form-grid">

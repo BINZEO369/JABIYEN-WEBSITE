@@ -638,3 +638,14 @@ img {
   font-size: 14px;
   line-height: 1.6;
 }
+
+.account-email-button {
+  gap: 12px;
+}
+
+.account-email-icon {
+  width: 18px;
+  height: 18px;
+  flex: 0 0 18px;
+  display: block;
+}

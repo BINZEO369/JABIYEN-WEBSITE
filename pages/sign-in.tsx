@@ -54,7 +54,7 @@ export default function SignInPage() {
             <p className="account-auth-description">Sign in to view your orders, saved items and account details.</p>
             <GoogleButton onClick={googleSignIn} />
             {!showEmailForm ? (
-              <button type="button" className="account-email-button" onClick={() => setShowEmailForm(true)}>Continue with email</button>
+              <button type="button" className="account-email-button" onClick={() => setShowEmailForm(true)}><img src="/email-icon.svg" alt="" aria-hidden="true" className="account-email-icon" />Continue with email</button>
             ) : (
               <form onSubmit={submit} className="account-form">
                 <label>Email address<input type="email" value={email} onChange={(e) => setEmail(e.target.value)} required autoComplete="email" /></label>
