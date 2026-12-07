@@ -388,3 +388,113 @@ img {
 .google-button:active { background: #eef3f8; box-shadow: none; }
 .google-button:disabled { opacity: .55; cursor: wait; box-shadow: none; }
 .google-button-mark { width: 18px; height: 18px; flex: 0 0 18px; display: block; }
+/* Account-style authentication layout */
+.account-auth-page {
+  min-height: 100vh;
+  background: #fff;
+  color: #18181b;
+  padding: 100px 16px 60px;
+  display: flex;
+  justify-content: center;
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+.account-auth-container {
+  width: 100%;
+  max-width: 520px;
+}
+
+.account-auth-banner {
+  width: 100%;
+  border-radius: 20px;
+  overflow: hidden;
+  margin-bottom: 32px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.04);
+}
+
+.account-auth-banner img {
+  width: 100%;
+  height: 110px;
+  object-fit: cover;
+  display: block;
+}
+
+.account-auth-content {
+  width: 100%;
+}
+
+.account-auth-content h1 {
+  color: #18181b;
+  font-size: 24px;
+  font-weight: 600;
+  letter-spacing: -0.6px;
+  line-height: 1.2;
+  margin: 0 0 8px;
+}
+
+.account-auth-content .account-muted {
+  margin: 0 0 24px;
+}
+
+.account-auth-content .account-form {
+  gap: 16px;
+}
+
+.account-auth-content .account-form label {
+  color: #18181b;
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.account-auth-content .account-form input,
+.account-auth-content .account-form select {
+  border: 0;
+  border-bottom: 1px solid #e4e4e7;
+  border-radius: 0;
+  padding: 13px 0;
+  background: #fff;
+  font-size: 15px;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.account-auth-content .account-form input:focus,
+.account-auth-content .account-form select:focus {
+  border-color: #18181b;
+  box-shadow: none;
+}
+
+.account-auth-content .account-primary-button,
+.account-auth-content .account-secondary-button {
+  min-height: 52px;
+  font-size: 15px;
+}
+
+.account-auth-content .account-primary-button {
+  margin-top: 8px;
+}
+
+.account-auth-content .account-switch {
+  margin-top: 28px;
+}
+
+.account-auth-content .account-country-note {
+  margin: -5px 0 0;
+  color: #71717a;
+  font-size: 12px;
+}
+
+@media (max-width: 620px) {
+  .account-auth-page {
+    padding: 80px 16px 50px;
+  }
+
+  .account-auth-banner {
+    border-radius: 16px;
+    margin-bottom: 28px;
+  }
+
+  .account-auth-banner img {
+    height: 96px;
+  }
+}
