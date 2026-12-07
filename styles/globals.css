@@ -359,3 +359,32 @@ img {
 .account-panel { transition:box-shadow .22s ease, transform .22s ease; }
 .account-panel:hover { box-shadow:0 16px 40px rgba(0,0,0,.05); transform:translateY(-1px); }
 @keyframes account-loader-pulse { 0%,100% { opacity:.25; transform:scale(.8); } 50% { opacity:1; transform:scale(1.2); } }
+
+
+/* Google Identity Services-style sign-in control */
+.google-button {
+  width: 100%;
+  min-height: 40px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  margin: 18px 0 16px;
+  padding: 10px 16px;
+  border: 1px solid #747775;
+  border-radius: 4px;
+  background: #fff;
+  color: #1f1f1f;
+  font-family: Roboto, Arial, sans-serif;
+  font-size: 14px;
+  font-weight: 500;
+  letter-spacing: .01em;
+  line-height: 20px;
+  cursor: pointer;
+  transition: background .15s ease, box-shadow .15s ease, border-color .15s ease;
+}
+.google-button:hover { background: #f8fafd; border-color: #5f6368; box-shadow: 0 1px 2px rgba(60,64,67,.3), 0 1px 3px 1px rgba(60,64,67,.15); }
+.google-button:focus-visible { outline: 3px solid rgba(66,133,244,.35); outline-offset: 2px; }
+.google-button:active { background: #eef3f8; box-shadow: none; }
+.google-button:disabled { opacity: .55; cursor: wait; box-shadow: none; }
+.google-button-mark { width: 18px; height: 18px; flex: 0 0 18px; display: block; }
