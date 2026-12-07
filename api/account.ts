@@ -2,7 +2,7 @@ import { createHmac, randomBytes, randomUUID, scryptSync, timingSafeEqual } from
 import type { NextApiRequest, NextApiResponse } from 'next';
 import { OAuth2Client } from 'google-auth-library';
 import { getJabiyenDb, hashToken } from './jabiyen-api';
-import { appBaseUrl, isMailConfigured, passwordResetEmail, resetMinutes, verificationEmail, verificationMinutes } from './mailer';
+import { appBaseUrl, isMailConfigured, passwordResetEmail, resetMinutes, verificationEmail, verificationMinutes, welcomeEmail } from './mailer';
 import { sendAuditedMail } from './email-audit';
 
 type RequestLike = NextApiRequest | any;
@@ -84,6 +84,24 @@ async function createVerification(db: any, user: any, type: 'email' | 'password_
   return { rawToken, expiresAt, record: data };
 }
 
+async function sendWelcomeEmailOnce(db: any, user: any) {
+  if (!user?.id || !user?.email || !isMailConfigured()) return false;
+  const { data: existing, error: lookupError } = await db.from('email_delivery_logs').select('id').eq('user_id', user.id).eq('email_type', 'welcome').limit(1).maybeSingle();
+  if (lookupError) {
+    console.error('[JABIYEN_WELCOME_EMAIL_LOOKUP]', lookupError.message || 'unknown');
+    return false;
+  }
+  if (existing) return true;
+  try {
+    await sendAuditedMail(db, { to: user.email, ...welcomeEmail(user.first_name) }, { user_id: user.id, email_type: 'welcome', reason: 'Account verification completed' });
+    return true;
+  } catch (error: any) {
+    // Verification remains successful even if SMTP is temporarily unavailable.
+    console.error('[JABIYEN_WELCOME_EMAIL]', error?.message || 'unknown');
+    return false;
+  }
+}
+
 async function completeGoogleSignIn(req: RequestLike, res: ResponseLike) {
   const config = googleClient();
   const appBaseUrl = env('APP_BASE_URL', 'http://localhost:3000').replace(/\/$/, '');
@@ -116,6 +134,7 @@ async function completeGoogleSignIn(req: RequestLike, res: ResponseLike) {
       db.from('user_account_settings').insert({ user_id: user.id, country_code: country?.country_code || countryCode, preferred_language: country?.language_code || 'en', preferred_currency: country?.currency_code || 'USD', timezone: country?.timezone || 'UTC' }),
       db.from('user_wishlist').insert({ user_id: user.id, wishlist_name: 'My Wishlist' }),
     ]);
+    await sendWelcomeEmailOnce(db, user);
   } else {
     // Preserve a user-chosen avatar; hydrate only an empty profile from the
     // verified Google ID-token picture claim.
@@ -213,7 +232,7 @@ export async function handleAccountRequest(req: RequestLike, res: ResponseLike, 
     const email = id(req.query?.email).toLowerCase();
     if (!token || !email) return send(res, 422, { success: false, error: 'Verification token and email are required.' });
     const db = getJabiyenDb();
-    const { data: user, error: userError } = await db.from('users').select('id,email').eq('email', email).maybeSingle();
+    const { data: user, error: userError } = await db.from('users').select('id,email,first_name').eq('email', email).maybeSingle();
     if (userError || !user) return send(res, 400, { success: false, error: 'Invalid verification link.' });
     const { data: verification, error } = await db.from('user_verifications').select('id,token_expires_at').eq('user_id', user.id).eq('verification_type', 'email').eq('verification_token_hash', hashToken(token)).is('verification_date', null).gt('token_expires_at', new Date().toISOString()).order('created_at', { ascending: false }).limit(1).maybeSingle();
     if (error || !verification) return send(res, 400, { success: false, error: 'This verification link is invalid or expired.' });
@@ -222,6 +241,7 @@ export async function handleAccountRequest(req: RequestLike, res: ResponseLike, 
     if (tokenUpdateError || !consumed) return send(res, 400, { success: false, error: 'This verification link is invalid, expired, or already used.' });
     const { error: userUpdateError } = await db.from('users').update({ email_verified_at: verifiedAt }).eq('id', user.id).is('email_verified_at', null);
     if (userUpdateError) throw userUpdateError;
+    await sendWelcomeEmailOnce(db, { ...user, email_verified_at: verifiedAt });
     const rawSessionToken = randomBytes(32).toString('hex');
     const expiresAt = sessionExpiry();
     const [{ error: sessionError }, { error: historyError }] = await Promise.all([
