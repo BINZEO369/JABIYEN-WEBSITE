@@ -85,7 +85,11 @@ async function createVerification(db: any, user: any, type: 'email' | 'password_
 }
 
 async function sendWelcomeEmailOnce(db: any, user: any) {
-  if (!user?.id || !user?.email || !isMailConfigured()) return false;
+  if (!user?.id || !user?.email) return false;
+  if (!isMailConfigured()) {
+    console.error('[JABIYEN_WELCOME_EMAIL] SMTP is not configured; delivery will retry on the next successful sign-in.');
+    return false;
+  }
   const { data: existing, error: lookupError } = await db.from('email_delivery_logs').select('id').eq('user_id', user.id).eq('email_type', 'welcome').limit(1).maybeSingle();
   if (lookupError) {
     console.error('[JABIYEN_WELCOME_EMAIL_LOOKUP]', lookupError.message || 'unknown');
@@ -134,7 +138,6 @@ async function completeGoogleSignIn(req: RequestLike, res: ResponseLike) {
       db.from('user_account_settings').insert({ user_id: user.id, country_code: country?.country_code || countryCode, preferred_language: country?.language_code || 'en', preferred_currency: country?.currency_code || 'USD', timezone: country?.timezone || 'UTC' }),
       db.from('user_wishlist').insert({ user_id: user.id, wishlist_name: 'My Wishlist' }),
     ]);
-    await sendWelcomeEmailOnce(db, user);
   } else {
     // Preserve a user-chosen avatar; hydrate only an empty profile from the
     // verified Google ID-token picture claim.
@@ -149,6 +152,7 @@ async function completeGoogleSignIn(req: RequestLike, res: ResponseLike) {
       user = result.data;
     }
   }
+  await sendWelcomeEmailOnce(db, user);
   const rawToken = randomBytes(32).toString('hex');
   const expiresAt = sessionExpiry();
   const now = new Date().toISOString();
@@ -359,6 +363,7 @@ export async function handleAccountRequest(req: RequestLike, res: ResponseLike, 
     if (!user.email_verified_at) return send(res, 403, { success: false, error: 'Please verify your email address before signing in.', requires_email_confirmation: true });
     const rawToken = randomBytes(32).toString('hex');
     const expiresAt = sessionExpiry();
+    await sendWelcomeEmailOnce(db, user);
     await Promise.all([
       db.from('users').update({ last_login_at: new Date().toISOString() }).eq('id', user.id),
       db.from('user_login_history').insert({ user_id: user.id, ip_address: req.headers?.['x-forwarded-for'] || null, device_name: id(req.body?.device_name) || null, browser_information: id(req.headers?.['user-agent']) || null, login_status: 'success' }),
