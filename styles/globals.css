@@ -498,3 +498,60 @@ img {
     height: 96px;
   }
 }
+
+/* Auth polish: edge-to-edge banner and outlined action buttons */
+.account-auth-banner {
+  width: 100vw;
+  max-width: none;
+  margin-left: calc(50% - 50vw);
+  border-radius: 0;
+  box-shadow: none;
+}
+
+.account-auth-banner img {
+  width: 100%;
+  border-radius: 0;
+}
+
+.account-auth-content .account-primary-button,
+.account-auth-content .account-secondary-button {
+  width: 100%;
+  min-height: 42px;
+  padding: 10px 16px;
+  border: 1px solid #747775;
+  border-radius: 4px;
+  background: #fff;
+  color: #1f1f1f;
+  font-family: Roboto, Arial, sans-serif;
+  font-size: 14px;
+  font-weight: 500;
+  letter-spacing: .01em;
+  line-height: 20px;
+  box-shadow: none;
+  transition: background .15s ease, box-shadow .15s ease, border-color .15s ease;
+}
+
+.account-auth-content .account-primary-button:hover,
+.account-auth-content .account-secondary-button:hover {
+  background: #f8fafd;
+  border-color: #5f6368;
+  box-shadow: 0 1px 2px rgba(60, 64, 67, .3), 0 1px 3px 1px rgba(60, 64, 67, .15);
+}
+
+.account-auth-content .account-primary-button:focus-visible,
+.account-auth-content .account-secondary-button:focus-visible {
+  outline: 3px solid rgba(66, 133, 244, .35);
+  outline-offset: 2px;
+}
+
+.account-auth-content .account-primary-button:active,
+.account-auth-content .account-secondary-button:active {
+  background: #eef3f8;
+  box-shadow: none;
+}
+
+@media (max-width: 620px) {
+  .account-auth-banner {
+    margin-left: calc(50% - 50vw);
+  }
+}
