@@ -84,7 +84,7 @@ async function createVerification(db: any, user: any, type: 'email' | 'password_
   return { rawToken, expiresAt, record: data };
 }
 
-async function sendWelcomeEmailOnce(db: any, user: any) {
+async function sendWelcomeEmailOnce(db: any, user: any, options: { allowUntracked?: boolean } = {}) {
   if (!user?.id || !user?.email) return false;
   if (!isMailConfigured()) {
     console.error('[JABIYEN_WELCOME_EMAIL] SMTP is not configured; delivery will retry on the next successful sign-in.');
@@ -93,7 +93,9 @@ async function sendWelcomeEmailOnce(db: any, user: any) {
   const { data: existing, error: lookupError } = await db.from('email_delivery_logs').select('id').eq('user_id', user.id).eq('email_type', 'welcome').limit(1).maybeSingle();
   if (lookupError) {
     console.error('[JABIYEN_WELCOME_EMAIL_LOOKUP]', lookupError.message || 'unknown');
-    return false;
+    if (!options.allowUntracked) return false;
+    // The audit migration may not have reached the database yet. Initial
+    // verification/signup must still deliver the welcome email.
   }
   if (existing) return true;
   try {
@@ -125,6 +127,7 @@ async function completeGoogleSignIn(req: RequestLike, res: ResponseLike) {
   if (userError) throw userError;
   if (user && user.account_status !== 'active') return res.redirect(`${appBaseUrl}/sign-in?google_error=account_unavailable`);
   const googlePicture = googlePictureUrl(googleUser.picture);
+  let googleUserCreated = false;
   if (!user) {
     const countryCode = detectedCountryCode(req);
     const { data: country } = await db.from('countries').select('country_code,language_code,currency_code,timezone').eq('country_code', countryCode).eq('is_active', true).maybeSingle();
@@ -132,6 +135,7 @@ async function completeGoogleSignIn(req: RequestLike, res: ResponseLike) {
     const result = await db.from('users').insert(created).select('*').single();
     if (result.error) throw result.error;
     user = result.data;
+    googleUserCreated = true;
     await Promise.all([
       db.from('user_profiles').insert({ user_id: user.id, profile_picture: googlePicture }),
       db.from('user_notification_preferences').insert({ user_id: user.id }),
@@ -152,7 +156,7 @@ async function completeGoogleSignIn(req: RequestLike, res: ResponseLike) {
       user = result.data;
     }
   }
-  await sendWelcomeEmailOnce(db, user);
+  await sendWelcomeEmailOnce(db, user, { allowUntracked: googleUserCreated });
   const rawToken = randomBytes(32).toString('hex');
   const expiresAt = sessionExpiry();
   const now = new Date().toISOString();
@@ -245,7 +249,7 @@ export async function handleAccountRequest(req: RequestLike, res: ResponseLike, 
     if (tokenUpdateError || !consumed) return send(res, 400, { success: false, error: 'This verification link is invalid, expired, or already used.' });
     const { error: userUpdateError } = await db.from('users').update({ email_verified_at: verifiedAt }).eq('id', user.id).is('email_verified_at', null);
     if (userUpdateError) throw userUpdateError;
-    await sendWelcomeEmailOnce(db, { ...user, email_verified_at: verifiedAt });
+    await sendWelcomeEmailOnce(db, { ...user, email_verified_at: verifiedAt }, { allowUntracked: true });
     const rawSessionToken = randomBytes(32).toString('hex');
     const expiresAt = sessionExpiry();
     const [{ error: sessionError }, { error: historyError }] = await Promise.all([
