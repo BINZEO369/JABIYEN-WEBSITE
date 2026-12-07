@@ -8,24 +8,66 @@ import GoogleButton from '../components/auth/GoogleButton';
 export default function SignInPage() {
   const router = useRouter();
   const { user, refresh } = useAuth();
+  const [showEmailForm, setShowEmailForm] = useState(false);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [verificationBlocked, setVerificationBlocked] = useState(false);
   const [resendMessage, setResendMessage] = useState('');
   const [busy, setBusy] = useState(false);
+
   useEffect(() => { if (user) router.replace('/account'); }, [user, router]);
 
   const submit = async (event: FormEvent) => {
-    event.preventDefault(); setBusy(true); setError(''); setResendMessage(''); setVerificationBlocked(false);
+    event.preventDefault();
+    setBusy(true); setError(''); setResendMessage(''); setVerificationBlocked(false);
     try {
       const result = await accountRequest<{ data: { session: { access_token: string } } }>('auth/sign-in', { method: 'POST', body: JSON.stringify({ email, password }) });
-      localStorage.setItem(TOKEN_KEY, result.data.session.access_token); await refresh(); router.replace('/account');
-    } catch (err: any) { setError(err.message || 'Could not sign in.'); if (err.message?.toLowerCase().includes('verify your email')) setVerificationBlocked(true); }
+      localStorage.setItem(TOKEN_KEY, result.data.session.access_token);
+      await refresh();
+      router.replace('/account');
+    } catch (err: any) {
+      setError(err.message || 'Could not sign in.');
+      if (err.message?.toLowerCase().includes('verify your email')) setVerificationBlocked(true);
+    } finally { setBusy(false); }
+  };
+
+  const resend = async () => {
+    setBusy(true); setResendMessage('');
+    try {
+      const result = await accountRequest<{ message?: string }>('auth/email-verification/resend', { method: 'POST', body: JSON.stringify({ email }) });
+      setResendMessage(result.message || 'If your account is awaiting verification, a new link has been sent.');
+    } catch (err: any) { setResendMessage(err.message || 'Could not resend the verification email.'); }
     finally { setBusy(false); }
   };
-  const resend = async () => { setBusy(true); setResendMessage(''); try { const result = await accountRequest<{ message?: string }>('auth/email-verification/resend', { method: 'POST', body: JSON.stringify({ email }) }); setResendMessage(result.message || 'If your account is awaiting verification, a new link has been sent.'); } catch (err: any) { setResendMessage(err.message || 'Could not resend the verification email.'); } finally { setBusy(false); } };
+
   const googleSignIn = () => { window.location.href = `/api/auth/google/start?next=${encodeURIComponent('/account')}`; };
 
-  return <><Head><title>Sign In | JABIYEN</title></Head><main className="account-auth-page"><section className="account-auth-container" aria-labelledby="sign-in-title"><div className="account-auth-banner"><img src="/accountbanner.png" alt="JABIYEN account" /></div><div className="account-auth-content"><p className="account-eyebrow">JABIYEN ACCOUNT</p><h1 id="sign-in-title">Welcome back.</h1><p className="account-muted">Sign in to manage your profile, wishlist and orders.</p><GoogleButton onClick={googleSignIn} /><p className="account-muted" style={{ textAlign: 'center' }}>or continue with email</p><form onSubmit={submit} className="account-form"><label>Email address<input type="email" value={email} onChange={(e) => setEmail(e.target.value)} required autoComplete="email" /></label><label>Password<input type="password" value={password} onChange={(e) => setPassword(e.target.value)} required autoComplete="current-password" /></label>{error && <p className="account-error">{error}</p>}{resendMessage && <p className="account-success">{resendMessage}</p>}<button className="account-primary-button" disabled={busy}>{busy ? 'Signing in…' : 'Sign in'}</button>{verificationBlocked && <button type="button" className="account-secondary-button" onClick={resend} disabled={busy}>Resend verification email</button>}</form><p className="account-switch">New to JABIYEN? <Link href="/sign-up">Create an account</Link></p></div></section></main></>;
+  return (
+    <>
+      <Head><title>Sign In | JABIYEN</title></Head>
+      <main className="account-auth-page">
+        <section className="account-auth-container" aria-labelledby="sign-in-title">
+          <div className="account-auth-banner"><img src="/accountbanner.png" alt="JABIYEN" /></div>
+          <div className="account-auth-content">
+            <h1 id="sign-in-title">Welcome back.</h1>
+            <GoogleButton onClick={googleSignIn} />
+            {!showEmailForm ? (
+              <button type="button" className="account-email-button" onClick={() => setShowEmailForm(true)}>Continue with email</button>
+            ) : (
+              <form onSubmit={submit} className="account-form">
+                <label>Email address<input type="email" value={email} onChange={(e) => setEmail(e.target.value)} required autoComplete="email" /></label>
+                <label>Password<input type="password" value={password} onChange={(e) => setPassword(e.target.value)} required autoComplete="current-password" /></label>
+                {error && <p className="account-error">{error}</p>}
+                {resendMessage && <p className="account-success">{resendMessage}</p>}
+                <button className="account-primary-button" disabled={busy}>{busy ? 'Signing in…' : 'Sign in'}</button>
+                {verificationBlocked && <button type="button" className="account-secondary-button" onClick={resend} disabled={busy}>Resend verification email</button>}
+              </form>
+            )}
+            <p className="account-switch">New to JABIYEN? <Link href="/sign-up">Create an account</Link></p>
+          </div>
+        </section>
+      </main>
+    </>
+  );
 }

@@ -555,3 +555,79 @@ img {
     margin-left: calc(50% - 50vw);
   }
 }
+
+/* Minimal auth presentation */
+.account-auth-page {
+  padding: 68px 0 60px;
+}
+
+.account-auth-banner {
+  margin-bottom: 24px;
+}
+
+.account-auth-banner img {
+  height: 145px;
+}
+
+.account-auth-content {
+  padding: 0 16px;
+}
+
+.account-auth-content h1 {
+  margin-bottom: 24px;
+}
+
+.account-email-button {
+  width: 100%;
+  min-height: 40px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0 0 16px;
+  padding: 10px 16px;
+  border: 1px solid #747775;
+  border-radius: 4px;
+  background: #fff;
+  color: #1f1f1f;
+  font-family: Roboto, Arial, sans-serif;
+  font-size: 14px;
+  font-weight: 500;
+  letter-spacing: .01em;
+  line-height: 20px;
+  cursor: pointer;
+  transition: background .15s ease, box-shadow .15s ease, border-color .15s ease;
+}
+
+.account-email-button:hover {
+  background: #f8fafd;
+  border-color: #5f6368;
+  box-shadow: 0 1px 2px rgba(60, 64, 67, .3), 0 1px 3px 1px rgba(60, 64, 67, .15);
+}
+
+.account-email-button:focus-visible {
+  outline: 3px solid rgba(66, 133, 244, .35);
+  outline-offset: 2px;
+}
+
+.account-email-button:active {
+  background: #eef3f8;
+  box-shadow: none;
+}
+
+.account-auth-content .account-form {
+  margin-top: 8px;
+}
+
+@media (max-width: 620px) {
+  .account-auth-page {
+    padding: 52px 0 50px;
+  }
+
+  .account-auth-banner {
+    margin-bottom: 20px;
+  }
+
+  .account-auth-banner img {
+    height: 120px;
+  }
+}
