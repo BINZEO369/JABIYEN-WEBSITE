@@ -631,3 +631,10 @@ img {
     height: 120px;
   }
 }
+
+.account-auth-description {
+  margin: -12px 0 24px;
+  color: #71717a;
+  font-size: 14px;
+  line-height: 1.6;
+}

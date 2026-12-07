@@ -51,6 +51,7 @@ export default function SignInPage() {
           <div className="account-auth-banner"><img src="/accountbanner.png" alt="JABIYEN" /></div>
           <div className="account-auth-content">
             <h1 id="sign-in-title">Welcome back.</h1>
+            <p className="account-auth-description">Sign in to view your orders, saved items and account details.</p>
             <GoogleButton onClick={googleSignIn} />
             {!showEmailForm ? (
               <button type="button" className="account-email-button" onClick={() => setShowEmailForm(true)}>Continue with email</button>

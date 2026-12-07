@@ -33,6 +33,7 @@ export default function SignUpPage() {
           <div className="account-auth-banner"><img src="/accountbanner.png" alt="JABIYEN" /></div>
           <div className="account-auth-content">
             <h1 id="sign-up-title">Create your account.</h1>
+            <p className="account-auth-description">Create an account to manage orders, save items and check out faster.</p>
             <GoogleButton onClick={googleSignUp} />
             {!showEmailForm ? (
               <button type="button" className="account-email-button" onClick={() => setShowEmailForm(true)}>Continue with email</button>
