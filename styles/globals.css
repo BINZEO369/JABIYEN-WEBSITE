@@ -716,3 +716,12 @@ img {
   box-shadow: 0 14px 22px -12px rgba(255, 255, 255, .98);
   border-bottom: 1px solid rgba(255, 255, 255, .95);
 }
+
+/* Checkout uses the same account banner language without changing checkout logic. */
+.checkout-account-banner { width: 100%; max-width: 520px; margin: 28px auto 0; border-radius: 20px; overflow: hidden; box-shadow: 0 8px 24px rgba(0,0,0,.04); }
+.checkout-account-banner img { display: block; width: 100%; height: 110px; object-fit: cover; }
+.checkout-page { background: #fff; }
+.checkout-card, .checkout-summary, .checkout-empty { border-radius: 20px; }
+.checkout-button { border-radius: 999px; }
+.checkout-security-note { border-radius: 16px; }
+@media (max-width: 600px) { .checkout-account-banner { margin-top: 20px; } .checkout-account-banner img { height: 92px; } }

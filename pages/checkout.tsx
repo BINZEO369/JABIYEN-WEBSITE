@@ -90,6 +90,7 @@ export default function CheckoutPage() {
     <main className="checkout-page">
       <div className="checkout-shell">
         <header className="checkout-header"><Link href="/" className="checkout-brand"><img src="/logo.png" alt="JABIYEN" /><span>JABIYEN</span></Link><div className="checkout-steps"><span className="is-current">01 Address</span><i /><span>02 Confirm</span></div></header>
+        <div className="checkout-account-banner"><img src="/accountbanner.png" alt="JABIYEN checkout" /></div>
         <div className="checkout-heading"><p className="eyebrow">Verified account checkout</p><h1>Review your delivery.</h1><p>Your order uses the name and phone number in your profile plus the saved delivery address. You only need to enter an address once.</p></div>
         {!cart.length ? <section className="checkout-empty"><div className="empty-mark">—</div><h2>Your shopping bag is empty</h2><p>Explore the collection and add something you love.</p><Link href="/" className="checkout-button">Explore collection</Link></section> :
           <form onSubmit={submit} className="checkout-grid">
