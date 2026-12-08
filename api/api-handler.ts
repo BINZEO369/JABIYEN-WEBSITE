@@ -83,7 +83,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     if (req.method === 'GET' && path === 'checkout/context') {
       const result = await getVerifiedCheckoutContext(req, db);
       if (!result.ok) return json(res, result.status, { success: false, error: result.error });
-      return json(res, 200, { success: true, data: { addresses: result.addresses, contact: result.contact } });
+      return json(res, 200, { success: true, data: { addresses: result.addresses, contact: result.contact, profile: result.profile } });
     }
     if (req.method === 'POST' && path === 'checkout/quote') {
       const result = await getVerifiedCheckoutQuote(req, db);

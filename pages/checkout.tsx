@@ -21,6 +21,7 @@ export default function CheckoutPage() {
   const { user, token, loading: authLoading } = useAuth();
   const [addresses, setAddresses] = useState<any[]>([]);
   const [contact, setContact] = useState({ name: '', phone: '' });
+  const [accountProfile, setAccountProfile] = useState<{ profile_picture?: string | null }>({});
   const [addressId, setAddressId] = useState('');
   const [deliveryType, setDeliveryType] = useState<'Standard' | 'Express'>('Standard');
   const [accountLoading, setAccountLoading] = useState(true);
@@ -35,11 +36,12 @@ export default function CheckoutPage() {
   useEffect(() => {
     if (!token) return;
     setAccountLoading(true);
-    checkoutRequest<{ data: { addresses: any[]; contact: { name: string; phone: string } } }>('checkout/context', {}, token)
+    checkoutRequest<{ data: { addresses: any[]; contact: { name: string; phone: string }; profile?: { profile_picture?: string | null } } }>('checkout/context', {}, token)
       .then((result) => {
         const saved = result.data.addresses || [];
         setAddresses(saved);
         setContact(result.data.contact || { name: '', phone: '' });
+        setAccountProfile(result.data.profile || {});
         setAddressId(String(saved.find((item: any) => item.is_default)?.id || saved[0]?.id || ''));
       })
       .catch((err: any) => setError(err.message || 'Your account could not be loaded.'))
@@ -50,7 +52,7 @@ export default function CheckoutPage() {
   const selectedAddress = addresses.find((item) => String(item.id) === String(addressId));
   const profileContactComplete = contact.name.trim().length >= 2 && contact.name.trim().length <= 120 && contact.phone.trim().length >= 8 && contact.phone.trim().length <= 24;
   const metadata = user?.user_metadata || {};
-  const profileImage = typeof metadata.avatar_url === 'string' ? metadata.avatar_url : typeof metadata.picture === 'string' ? metadata.picture : '';
+  const profileImage = accountProfile.profile_picture || (typeof metadata.avatar_url === 'string' ? metadata.avatar_url : typeof metadata.picture === 'string' ? metadata.picture : '');
   const profileName = contact.name || (typeof metadata.full_name === 'string' ? metadata.full_name : typeof metadata.name === 'string' ? metadata.name : user?.email?.split('@')[0]) || 'JABIYEN member';
   const profileInitials = profileName.split(/\s+/).filter(Boolean).slice(0, 2).map((part) => part[0]).join('').toUpperCase() || 'J';
 

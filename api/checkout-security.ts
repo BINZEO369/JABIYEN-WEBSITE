@@ -22,7 +22,9 @@ export async function getVerifiedCheckoutContext(req: any, db: any) {
     .order('created_at', { ascending: false })
     .limit(10);
   if (error) throw error;
-  return { ok: true as const, user: auth.user, contact: profileContact(auth.user), addresses: addresses || [] };
+  const { data: profile, error: profileError } = await db.from('user_profiles').select('profile_picture').eq('user_id', auth.user.id).maybeSingle();
+  if (profileError) throw profileError;
+  return { ok: true as const, user: auth.user, profile: { profile_picture: clean(profile?.profile_picture) || null }, contact: profileContact(auth.user), addresses: addresses || [] };
 }
 
 export async function getVerifiedCheckoutQuote(req: any, db: any) {
