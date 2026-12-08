@@ -717,17 +717,31 @@ img {
   border-bottom: 1px solid rgba(255, 255, 255, .95);
 }
 
-/* Compact checkout presentation: one full-width banner and only essential copy. */
-.checkout-account-banner { width: 100%; margin: 26px 0 0; border-radius: 18px; overflow: hidden; box-shadow: 0 8px 24px rgba(0,0,0,.04); }
-.checkout-account-banner img { display: block; width: 100%; height: 148px; object-fit: cover; }
-.checkout-page { background: #fff; }
-.checkout-heading { padding: 24px 0 20px; }
-.checkout-heading h1 { font-size: clamp(30px, 4vw, 46px); }
+/* Account-style checkout presentation: shared spacing, banner and action language. */
+.checkout-page { min-height: 100vh; background: #fff; color: #18181b; padding: 100px 16px 60px; font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; -webkit-font-smoothing: antialiased; }
+.checkout-account-banner { width: 100vw; max-width: none; margin: 0 0 32px; margin-left: calc(50% - 50vw); border-radius: 0; overflow: hidden; box-shadow: 0 14px 22px -12px rgba(255, 255, 255, .98); border-bottom: 1px solid rgba(255,255,255,.95); }
+.checkout-account-banner img { display: block; width: 100%; height: 145px; object-fit: cover; }
+.checkout-profile { display: flex; align-items: center; gap: 13px; max-width: 520px; margin: 0 auto; padding: 0 16px 4px; }
+.checkout-profile > img, .checkout-profile-fallback { width: 42px; height: 42px; flex: 0 0 42px; border-radius: 50%; object-fit: cover; }
+.checkout-profile-fallback { display: grid; place-items: center; background: #f1f1f3; color: #18181b; font-size: 13px; font-weight: 700; }
+.checkout-profile > div { display: grid; gap: 3px; min-width: 0; }
+.checkout-profile strong { overflow: hidden; color: #18181b; font-size: 13px; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+.checkout-profile span, .checkout-profile small { overflow: hidden; color: #71717a; font-size: 11px; line-height: 1.35; text-overflow: ellipsis; white-space: nowrap; }
+.checkout-profile > .checkout-profile-fallback { overflow: visible; color: #18181b; font-size: 13px; line-height: normal; text-overflow: clip; white-space: normal; }
+.checkout-profile small { color: #a1a1aa; }
+.checkout-heading { padding: 28px 0 24px; }
+.checkout-heading h1 { font-size: clamp(30px, 4vw, 46px); font-weight: 600; }
 .checkout-heading > p:last-child { display: none; }
 .checkout-heading .eyebrow, .checkout-header, .card-number { display: none; }
 .checkout-card, .checkout-summary, .checkout-empty { border: 0; border-radius: 0; background: transparent; box-shadow: none; }
 .checkout-card { padding: 24px; }
-.checkout-button { border-radius: 999px; }
+.checkout-button { min-height: 42px; border: 1px solid #747775; border-radius: 4px; background: #fff; color: #1f1f1f; font-family: Roboto, Arial, sans-serif; font-size: 14px; font-weight: 500; letter-spacing: .01em; line-height: 20px; box-shadow: none; }
+.checkout-button:hover { background: #f8fafd; border-color: #5f6368; box-shadow: 0 1px 2px rgba(60,64,67,.3), 0 1px 3px 1px rgba(60,64,67,.15); }
+.checkout-button:active { background: #eef3f8; box-shadow: none; }
+.checkout-button:focus-visible { outline: 3px solid rgba(66,133,244,.35); outline-offset: 2px; }
+.checkout-submit { background: #fff; color: #1f1f1f; }
+.checkout-submit:hover { background: #f8fafd; color: #1f1f1f; }
+.checkout-card input, .checkout-card select { font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
 .checkout-security-note { border-radius: 14px; padding: 13px 15px; }
 .checkout-security-note { border: 0; border-top: 1px solid #eeeeec; border-bottom: 1px solid #eeeeec; background: transparent; color: #18181b; padding-left: 0; padding-right: 0; }
 .checkout-security-note span { color: #71717a; font-size: 10px; }
@@ -738,4 +752,4 @@ img {
 .checkout-empty { box-shadow: none; }
 .saved-address, .delivery-option { border: 0; border-bottom: 1px solid #eeeeec; background: transparent; border-radius: 0; padding-left: 0; padding-right: 0; }
 .saved-address.selected, .delivery-option.selected { border-color: #18181b; background: transparent; }
-@media (max-width: 600px) { .checkout-account-banner { margin-top: 18px; } .checkout-account-banner img { height: 100px; } .checkout-heading { padding: 22px 0 18px; } .checkout-card { padding: 20px 16px; } .checkout-summary { border-left: 0; border-top: 1px solid #eeeeec; } }
+@media (max-width: 600px) { .checkout-page { padding: 80px 16px 50px; } .checkout-account-banner { margin-bottom: 28px; } .checkout-account-banner img { height: 120px; } .checkout-profile { padding-left: 0; padding-right: 0; } .checkout-heading { padding: 22px 0 18px; } .checkout-card { padding: 20px 16px; } .checkout-summary { border-left: 0; border-top: 1px solid #eeeeec; } }

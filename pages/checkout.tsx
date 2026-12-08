@@ -49,6 +49,10 @@ export default function CheckoutPage() {
   const subtotal = useMemo(() => cart.reduce((sum, item: any) => sum + Number(item.price || 0) * Number(item.quantity || 1), 0), [cart]);
   const selectedAddress = addresses.find((item) => String(item.id) === String(addressId));
   const profileContactComplete = contact.name.trim().length >= 2 && contact.name.trim().length <= 120 && contact.phone.trim().length >= 8 && contact.phone.trim().length <= 24;
+  const metadata = user?.user_metadata || {};
+  const profileImage = typeof metadata.avatar_url === 'string' ? metadata.avatar_url : typeof metadata.picture === 'string' ? metadata.picture : '';
+  const profileName = contact.name || (typeof metadata.full_name === 'string' ? metadata.full_name : typeof metadata.name === 'string' ? metadata.name : user?.email?.split('@')[0]) || 'JABIYEN member';
+  const profileInitials = profileName.split(/\s+/).filter(Boolean).slice(0, 2).map((part) => part[0]).join('').toUpperCase() || 'J';
 
   useEffect(() => {
     if (!token || !selectedAddress || !cart.length) { setQuote(null); return; }
@@ -86,10 +90,14 @@ export default function CheckoutPage() {
   if (authLoading || (user && accountLoading)) return <main className="checkout-page"><div className="checkout-empty"><h2>Preparing secure checkout…</h2><p>Loading your verified account and saved delivery details.</p></div></main>;
 
   return <>
-    <Head><title>Secure checkout | JABIYEN</title><meta name="robots" content="noindex" /></Head>
+    <Head><title>Secure checkout | JABIYEN</title><meta name="robots" content="noindex" /><link rel="preconnect" href="https://fonts.googleapis.com" /><link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" /><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Roboto:wght@400;500;700&display=swap" rel="stylesheet" /></Head>
     <main className="checkout-page">
       <div className="checkout-shell">
         <div className="checkout-account-banner"><img src="/accountbanner.png" alt="JABIYEN checkout" /></div>
+        <div className="checkout-profile" aria-label="Signed-in account">
+          {profileImage ? <img src={profileImage} alt={profileName} referrerPolicy="no-referrer" /> : <span className="checkout-profile-fallback" aria-hidden="true">{profileInitials}</span>}
+          <div><strong>{profileName}</strong><span>{user?.email || 'Email not available'}</span>{contact.phone && <small>{contact.phone}</small>}</div>
+        </div>
         <div className="checkout-heading"><h1>Review your order.</h1></div>
         {!cart.length ? <section className="checkout-empty"><div className="empty-mark">—</div><h2>Your shopping bag is empty</h2><p>Explore the collection and add something you love.</p><Link href="/" className="checkout-button">Explore collection</Link></section> :
           <form onSubmit={submit} className="checkout-grid">
