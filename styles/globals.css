@@ -328,8 +328,6 @@ img {
 .saved-address strong { color: #222; font-size: 13px; }
 .saved-address small { color: #777; font-size: 11px; line-height: 1.45; }
 .saved-address em { display: inline-block; margin-left: 5px; padding: 3px 6px; background: #111; color: #fff; font-size: 8px; font-style: normal; letter-spacing: .08em; text-transform: uppercase; }
-.saved-address > b { color: #111; font-size: 13px; opacity: 0; }
-.saved-address.selected > b { opacity: 1; }
 .account-checkout-link { display: inline-block; margin-top: 17px; color: #555; font-size: 11px; font-weight: 700; text-decoration: underline; }
 .checkout-empty-inline { margin-top: 0; padding: 30px 20px; }
 .checkout-empty-inline h2 { font-size: 18px; }

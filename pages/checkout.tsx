@@ -23,7 +23,7 @@ export default function CheckoutPage() {
   const [contact, setContact] = useState({ name: '', phone: '' });
   const [accountProfile, setAccountProfile] = useState<{ profile_picture?: string | null }>({});
   const [addressId, setAddressId] = useState('');
-  const [deliveryType, setDeliveryType] = useState<'Standard' | 'Express'>('Standard');
+  const [deliveryType, setDeliveryType] = useState<'Standard' | 'Express' | ''>('');
   const [accountLoading, setAccountLoading] = useState(true);
   const [quote, setQuote] = useState<any>(null);
   const [quoteLoading, setQuoteLoading] = useState(false);
@@ -57,7 +57,7 @@ export default function CheckoutPage() {
   const profileInitials = profileName.split(/\s+/).filter(Boolean).slice(0, 2).map((part) => part[0]).join('').toUpperCase() || 'J';
 
   useEffect(() => {
-    if (!token || !selectedAddress || !cart.length) { setQuote(null); return; }
+    if (!token || !selectedAddress || !deliveryType || !cart.length) { setQuote(null); return; }
     setQuote(null); setQuoteLoading(true); setError('');
     checkoutRequest<any>('checkout/quote', {
       method: 'POST',
@@ -73,6 +73,7 @@ export default function CheckoutPage() {
     setError('');
     if (!cart.length) return setError('Your shopping bag is empty.');
     if (!selectedAddress) return setError('Please select a complete saved delivery address from your account.');
+    if (!deliveryType) return setError('Please select Standard or Express delivery.');
     if (!quote) return setError('Please complete the address so we can match a delivery fee.');
     try {
       sessionStorage.setItem(DRAFT, JSON.stringify({
@@ -106,7 +107,7 @@ export default function CheckoutPage() {
                   <div><strong>{profileName}</strong><span>{user?.email || 'Email not available'}</span>{contact.phone && <small>{contact.phone}</small>}</div>
                 </div>
                 {!profileContactComplete && <div className="checkout-security-note"><strong>Complete your account details</strong><span>{contact.name ? 'A valid phone number is required.' : 'Your full name and phone number are required.'}</span><Link href="/account" className="account-checkout-link">Update Account →</Link></div>}
-                {addresses.length ? <div className="saved-addresses">{addresses.map((item) => <label key={item.id} className={`saved-address ${String(item.id) === String(addressId) ? 'selected' : ''}`}><input type="radio" name="address" value={item.id} checked={String(item.id) === String(addressId)} onChange={() => setAddressId(String(item.id))} /><span><strong>Delivery address {item.is_default && <em>Default</em>}</strong><small>{[item.street_address, item.apartment_suite, item.city, item.state_province, item.country, item.postal_code].filter(Boolean).join(', ')}</small></span><b>✓</b></label>)}</div> : <div className="checkout-empty checkout-empty-inline"><h2>Add a delivery address in Account</h2><p>Save your country, city and street address. The recipient name and phone number will come from your profile.</p><Link href="/account" className="checkout-button">Open account</Link></div>}
+                {addresses.length ? <div className="saved-addresses">{addresses.map((item) => <label key={item.id} className={`saved-address ${String(item.id) === String(addressId) ? 'selected' : ''}`}><input type="radio" name="address" value={item.id} checked={String(item.id) === String(addressId)} onChange={() => setAddressId(String(item.id))} /><span><strong>Delivery address {item.is_default && <em>Default</em>}</strong><small>{[item.street_address, item.apartment_suite, item.city, item.state_province, item.country, item.postal_code].filter(Boolean).join(', ')}</small></span></label>)}</div> : <div className="checkout-empty checkout-empty-inline"><h2>Add a delivery address in Account</h2><p>Save your country, city and street address. The recipient name and phone number will come from your profile.</p><Link href="/account" className="checkout-button">Open account</Link></div>}
                 {addresses.length > 0 && <Link href="/account" className="account-checkout-link">Edit address →</Link>}
               </section>
               <section className="checkout-card"><div className="card-heading"><span className="card-number">02</span><div><h2>Delivery</h2></div></div><div className="delivery-options"><label className={deliveryType === 'Standard' ? 'delivery-option selected' : 'delivery-option'}><input type="radio" name="delivery" value="Standard" checked={deliveryType === 'Standard'} onChange={() => setDeliveryType('Standard')} /><span><strong>Standard</strong><small>{quote?.quote?.estimated_days_min ? `${quote.quote.estimated_days_min}–${quote.quote.estimated_days_max} days` : 'Regular delivery'}</small></span><em>{quoteLoading ? 'Checking…' : quote?.quote?.delivery_fee == null ? '—' : formatMoney(quote.quote.delivery_fee)}</em></label><label className={deliveryType === 'Express' ? 'delivery-option selected' : 'delivery-option'}><input type="radio" name="delivery" value="Express" checked={deliveryType === 'Express'} onChange={() => setDeliveryType('Express')} /><span><strong>Express</strong><small>{quote?.quote?.estimated_days_min ? `${quote.quote.estimated_days_min}–${quote.quote.estimated_days_max} days` : 'Faster delivery'}</small></span><em>{quoteLoading ? 'Checking…' : quote?.quote?.delivery_fee == null ? '—' : formatMoney(quote.quote.delivery_fee)}</em></label></div>{quote?.quote && <p className="delivery-estimate">{quote.quote.city || selectedAddress?.city} · {quote.quote.currency}</p>}</section>
