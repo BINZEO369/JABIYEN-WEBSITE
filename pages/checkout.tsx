@@ -42,7 +42,7 @@ export default function CheckoutPage() {
         setAddresses(saved);
         setContact(result.data.contact || { name: '', phone: '' });
         setAccountProfile(result.data.profile || {});
-        setAddressId(String(saved.find((item: any) => item.is_default)?.id || saved[0]?.id || ''));
+        setAddressId('');
       })
       .catch((err: any) => setError(err.message || 'Your account could not be loaded.'))
       .finally(() => setAccountLoading(false));
@@ -96,16 +96,16 @@ export default function CheckoutPage() {
     <main className="checkout-page">
       <div className="checkout-shell">
         <div className="checkout-account-banner"><img src="/accountbanner.png" alt="JABIYEN checkout" /></div>
-        <div className="checkout-profile" aria-label="Signed-in account">
-          {profileImage ? <img src={profileImage} alt={profileName} referrerPolicy="no-referrer" /> : <span className="checkout-profile-fallback" aria-hidden="true">{profileInitials}</span>}
-          <div><strong>{profileName}</strong><span>{user?.email || 'Email not available'}</span>{contact.phone && <small>{contact.phone}</small>}</div>
-        </div>
         <div className="checkout-heading"><h1>Review your order.</h1></div>
         {!cart.length ? <section className="checkout-empty"><div className="empty-mark">—</div><h2>Your shopping bag is empty</h2><p>Explore the collection and add something you love.</p><Link href="/" className="checkout-button">Explore collection</Link></section> :
           <form onSubmit={submit} className="checkout-grid">
             <div className="checkout-main">
               <section className="checkout-card"><div className="card-heading"><span className="card-number">01</span><div><h2>Delivery address</h2></div></div>
-                <div className="checkout-security-note"><strong>{contact.name || 'Name missing'}</strong><span>{contact.phone || 'Phone missing'}</span>{!profileContactComplete && <Link href="/account" className="account-checkout-link">Update Account →</Link>}</div>
+                <div className="checkout-profile checkout-profile-inline" aria-label="Account details">
+                  {profileImage ? <img src={profileImage} alt={profileName} referrerPolicy="no-referrer" /> : <span className="checkout-profile-fallback" aria-hidden="true">{profileInitials}</span>}
+                  <div><strong>{profileName}</strong><span>{user?.email || 'Email not available'}</span>{contact.phone && <small>{contact.phone}</small>}</div>
+                </div>
+                {!profileContactComplete && <div className="checkout-security-note"><strong>Complete your account details</strong><span>{contact.name ? 'A valid phone number is required.' : 'Your full name and phone number are required.'}</span><Link href="/account" className="account-checkout-link">Update Account →</Link></div>}
                 {addresses.length ? <div className="saved-addresses">{addresses.map((item) => <label key={item.id} className={`saved-address ${String(item.id) === String(addressId) ? 'selected' : ''}`}><input type="radio" name="address" value={item.id} checked={String(item.id) === String(addressId)} onChange={() => setAddressId(String(item.id))} /><span><strong>Delivery address {item.is_default && <em>Default</em>}</strong><small>{[item.street_address, item.apartment_suite, item.city, item.state_province, item.country, item.postal_code].filter(Boolean).join(', ')}</small></span><b>✓</b></label>)}</div> : <div className="checkout-empty checkout-empty-inline"><h2>Add a delivery address in Account</h2><p>Save your country, city and street address. The recipient name and phone number will come from your profile.</p><Link href="/account" className="checkout-button">Open account</Link></div>}
                 {addresses.length > 0 && <Link href="/account" className="account-checkout-link">Edit address →</Link>}
               </section>

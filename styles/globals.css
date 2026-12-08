@@ -728,6 +728,7 @@ img {
 .checkout-profile strong { overflow: hidden; color: #18181b; font-size: 13px; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
 .checkout-profile span, .checkout-profile small { overflow: hidden; color: #71717a; font-size: 11px; line-height: 1.35; text-overflow: ellipsis; white-space: nowrap; }
 .checkout-profile > .checkout-profile-fallback { overflow: visible; color: #18181b; font-size: 13px; line-height: normal; text-overflow: clip; white-space: normal; }
+.checkout-profile-inline { max-width: none; margin: 0 0 22px; padding: 0 0 18px; border-bottom: 1px solid #eeeeec; }
 .checkout-profile small { color: #a1a1aa; }
 .checkout-heading { padding: 28px 0 24px; }
 .checkout-heading h1 { font-size: clamp(30px, 4vw, 46px); font-weight: 600; }
