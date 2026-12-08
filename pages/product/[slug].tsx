@@ -881,26 +881,15 @@ export default function ProductPage() {
                     </div>
 
                     {selectedVariant && (
-                      <div style={{ background: '#fafafa', borderRadius: '4px', padding: '12px 14px', marginTop: '14px', fontSize: '10px', color: '#666', display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap', fontFamily: 'var(--font-body)', letterSpacing: '0.05em', textTransform: 'uppercase' }}>
+                      <div className="product-identifiers" aria-label="Product identifiers">
                         {selectedVariant.sku && (
-                          <>
-                            <span style={{ fontWeight: 600 }}>SKU</span>
-                            <span style={{ fontFamily: 'monospace', fontSize: '10px' }}>{selectedVariant.sku}</span>
-                          </>
+                          <span className="product-id-sticker"><b>SKU</b><code>{selectedVariant.sku}</code></span>
                         )}
                         {selectedVariant.barcode && (
-                          <>
-                            <span style={{ color: '#d1d5db' }}>|</span>
-                            <span style={{ fontWeight: 600 }}>Barcode</span>
-                            <span style={{ fontFamily: 'monospace', fontSize: '10px' }}>{selectedVariant.barcode}</span>
-                          </>
+                          <span className="product-id-sticker barcode"><b>BARCODE</b><code>{selectedVariant.barcode}</code></span>
                         )}
                         {selectedVariant.weight && (
-                          <>
-                            <span style={{ color: '#d1d5db' }}>|</span>
-                            <span style={{ fontWeight: 600 }}>Weight</span>
-                            <span>{selectedVariant.weight}g</span>
-                          </>
+                          <span className="product-id-sticker"><b>WEIGHT</b><code>{selectedVariant.weight}g</code></span>
                         )}
                       </div>
                     )}
