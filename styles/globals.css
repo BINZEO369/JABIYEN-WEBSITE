@@ -721,14 +721,21 @@ img {
 .checkout-account-banner { width: 100%; margin: 26px 0 0; border-radius: 18px; overflow: hidden; box-shadow: 0 8px 24px rgba(0,0,0,.04); }
 .checkout-account-banner img { display: block; width: 100%; height: 148px; object-fit: cover; }
 .checkout-page { background: #fff; }
-.checkout-heading { padding: 28px 0 22px; }
+.checkout-heading { padding: 24px 0 20px; }
 .checkout-heading h1 { font-size: clamp(30px, 4vw, 46px); }
 .checkout-heading > p:last-child { display: none; }
-.checkout-card, .checkout-summary, .checkout-empty { border-radius: 18px; }
+.checkout-heading .eyebrow, .checkout-header, .card-number { display: none; }
+.checkout-card, .checkout-summary, .checkout-empty { border: 0; border-radius: 0; background: transparent; box-shadow: none; }
 .checkout-card { padding: 24px; }
 .checkout-button { border-radius: 999px; }
 .checkout-security-note { border-radius: 14px; padding: 13px 15px; }
-.checkout-security-note span { font-size: 10px; }
+.checkout-security-note { border: 0; border-top: 1px solid #eeeeec; border-bottom: 1px solid #eeeeec; background: transparent; color: #18181b; padding-left: 0; padding-right: 0; }
+.checkout-security-note span { color: #71717a; font-size: 10px; }
 .checkout-main { gap: 12px; }
 .checkout-grid { gap: 18px; }
-@media (max-width: 600px) { .checkout-account-banner { margin-top: 18px; } .checkout-account-banner img { height: 100px; } .checkout-heading { padding: 22px 0 18px; } .checkout-card { padding: 20px 16px; } }
+.checkout-card { border-bottom: 1px solid #eeeeec; }
+.checkout-summary { border-left: 1px solid #eeeeec; }
+.checkout-empty { box-shadow: none; }
+.saved-address, .delivery-option { border: 0; border-bottom: 1px solid #eeeeec; background: transparent; border-radius: 0; padding-left: 0; padding-right: 0; }
+.saved-address.selected, .delivery-option.selected { border-color: #18181b; background: transparent; }
+@media (max-width: 600px) { .checkout-account-banner { margin-top: 18px; } .checkout-account-banner img { height: 100px; } .checkout-heading { padding: 22px 0 18px; } .checkout-card { padding: 20px 16px; } .checkout-summary { border-left: 0; border-top: 1px solid #eeeeec; } }
