@@ -717,11 +717,18 @@ img {
   border-bottom: 1px solid rgba(255, 255, 255, .95);
 }
 
-/* Checkout uses the same account banner language without changing checkout logic. */
-.checkout-account-banner { width: 100%; max-width: 520px; margin: 28px auto 0; border-radius: 20px; overflow: hidden; box-shadow: 0 8px 24px rgba(0,0,0,.04); }
-.checkout-account-banner img { display: block; width: 100%; height: 110px; object-fit: cover; }
+/* Compact checkout presentation: one full-width banner and only essential copy. */
+.checkout-account-banner { width: 100%; margin: 26px 0 0; border-radius: 18px; overflow: hidden; box-shadow: 0 8px 24px rgba(0,0,0,.04); }
+.checkout-account-banner img { display: block; width: 100%; height: 148px; object-fit: cover; }
 .checkout-page { background: #fff; }
-.checkout-card, .checkout-summary, .checkout-empty { border-radius: 20px; }
+.checkout-heading { padding: 28px 0 22px; }
+.checkout-heading h1 { font-size: clamp(30px, 4vw, 46px); }
+.checkout-heading > p:last-child { display: none; }
+.checkout-card, .checkout-summary, .checkout-empty { border-radius: 18px; }
+.checkout-card { padding: 24px; }
 .checkout-button { border-radius: 999px; }
-.checkout-security-note { border-radius: 16px; }
-@media (max-width: 600px) { .checkout-account-banner { margin-top: 20px; } .checkout-account-banner img { height: 92px; } }
+.checkout-security-note { border-radius: 14px; padding: 13px 15px; }
+.checkout-security-note span { font-size: 10px; }
+.checkout-main { gap: 12px; }
+.checkout-grid { gap: 18px; }
+@media (max-width: 600px) { .checkout-account-banner { margin-top: 18px; } .checkout-account-banner img { height: 100px; } .checkout-heading { padding: 22px 0 18px; } .checkout-card { padding: 20px 16px; } }
